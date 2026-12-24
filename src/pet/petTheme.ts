@@ -5,7 +5,8 @@
  * - proportions 同时被 scripts/model/build-model.mjs 读取；调整比例后需要重新运行
  *   `npm run build:model` 生成新的 GLB。
  *
- * 目标风格：无外描边、PBR 软胶/盲盒质感、亮黄与亮橙、柔光与柔和接触阴影。
+ * 目标风格：按参考视频重做的暖色毛绒/软胶质感——暖黄身体、长在脸上的大块橙色嘴筒、
+ * 淡紫眼白与黑色大瞳孔、焦糖色短裤、鼠尾草绿斜挎带和挂着脸颊的小水豚包。
  */
 export interface LuluTheme {
   colors: {
@@ -22,12 +23,19 @@ export interface LuluTheme {
     irisLight: string;
     pupil: string;
     mouth: string;
+    mouthInside: string;
+    teeth: string;
     blush: string;
     eyeRim: string;
     eyeLine: string;
     earInner: string;
     highlight: string;
     shadow: string;
+    strap: string;
+    pouch: string;
+    pouchGreen: string;
+    pouchNose: string;
+    pouchCheek: string;
   };
   material: {
     roughness: number;
@@ -67,7 +75,7 @@ export interface LuluTheme {
   };
   light: {
     /**
-     * 参考图是明亮黄橙的软胶质感；Neutral 比 ACES 更能保住饱和度。
+     * 参考视频是明亮黄橙的毛绒/软胶质感；Neutral 比 ACES 更能保住饱和度。
      * 如果确实需要电影感高光，可以改为 "aces"。
      */
     toneMapping: "neutral" | "aces";
@@ -97,53 +105,60 @@ export interface LuluTheme {
 
 export const luluTheme: LuluTheme = {
   colors: {
-    body: "#FFE24A",
-    belly: "#FFF1A8",
-    muzzleLight: "#FFC43D",
-    muzzle: "#FF9B1A",
-    shorts: "#FF8A1F",
-    orange: "#FFA51F",
-    leaf: "#7CB342",
-    stem: "#6F9C3A",
-    eyeWhite: "#FFFFFF",
-    iris: "#4A90D9",
-    irisLight: "#8ED0FF",
-    pupil: "#111111",
-    mouth: "#2B1B0E",
-    blush: "#FFB38A",
-    eyeRim: "#26334A",
-    eyeLine: "#2B1B0E",
-    earInner: "#FFD25A",
+    body: "#F3B960",
+    belly: "#F8D18A",
+    muzzleLight: "#FFA63A",
+    muzzle: "#F68012",
+    shorts: "#BB7443",
+    orange: "#EA932E",
+    leaf: "#7D9E57",
+    stem: "#6D7839",
+    eyeWhite: "#BEB7E0",
+    iris: "#201C3A",
+    irisLight: "#463F69",
+    pupil: "#07060B",
+    mouth: "#4F2817",
+    mouthInside: "#2B1118",
+    teeth: "#FFF8E8",
+    blush: "#F2AF60",
+    eyeRim: "#231D33",
+    eyeLine: "#4A2717",
+    earInner: "#EEC05C",
     highlight: "#FFFFFF",
-    shadow: "#4A3322",
+    shadow: "#4A3220",
+    strap: "#A6B58C",
+    pouch: "#F0EBDF",
+    pouchGreen: "#9CB585",
+    pouchNose: "#E5879F",
+    pouchCheek: "#ECA999",
   },
   material: {
-    roughness: 0.55,
+    roughness: 0.68,
     metalness: 0,
-    clearcoat: 0.15,
-    clearcoatRoughness: 0.6,
-    sheen: 0.3,
-    sheenColor: "#FFF3B0",
+    clearcoat: 0.03,
+    clearcoatRoughness: 0.8,
+    sheen: 0.12,
+    sheenColor: "#FFD4A0",
     // 眼睛比身体更清透；高光小球本来就是白色，不靠环境反射制造眼神光。
-    eyeRoughness: 0.18,
-    eyeClearcoat: 0.35,
-    eyeClearcoatRoughness: 0.25,
+    eyeRoughness: 0.13,
+    eyeClearcoat: 0.5,
+    eyeClearcoatRoughness: 0.15,
   },
   proportions: {
-    headWidth: 1.15,
-    headHeight: 0.95,
-    headDepth: 1.0,
-    muzzleWidth: 0.92,
-    muzzleHeight: 0.52,
-    muzzleDepth: 0.55,
-    earSize: 0.22,
-    bodyWidth: 0.88,
-    bodyHeight: 0.85,
-    bodyDepth: 0.78,
-    shortsHeight: 0.42,
-    shortsWidth: 0.86,
-    legHeight: 0.28,
-    orangeRadius: 0.22,
+    headWidth: 1.24,
+    headHeight: 0.76,
+    headDepth: 0.97,
+    muzzleWidth: 1.18,
+    muzzleHeight: 0.54,
+    muzzleDepth: 0.46,
+    earSize: 0.2,
+    bodyWidth: 1.02,
+    bodyHeight: 0.9,
+    bodyDepth: 0.95,
+    shortsHeight: 0.4,
+    shortsWidth: 1.04,
+    legHeight: 0.27,
+    orangeRadius: 0.2,
   },
   anim: {
     breath: 0.04,
@@ -156,19 +171,19 @@ export const luluTheme: LuluTheme = {
   },
   light: {
     toneMapping: "neutral",
-    hemisphereSky: "#FFF8DC",
-    hemisphereGround: "#FFCF99",
-    hemisphereIntensity: 1.7,
-    keyColor: "#FFF9EF",
-    keyIntensity: 2.1,
-    keyPosition: [3, 5, 4],
-    fillColor: "#FFE0B2",
-    fillIntensity: 0.75,
-    fillPosition: [-4, 2, 4],
-    rimColor: "#FFF2D6",
-    rimIntensity: 0.4,
-    rimPosition: [2, 4, -4],
-    exposure: 1.15,
+    hemisphereSky: "#FFF7EA",
+    hemisphereGround: "#D4B08C",
+    hemisphereIntensity: 1.35,
+    keyColor: "#FFF8F0",
+    keyIntensity: 2.5,
+    keyPosition: [-3, 5, 4],
+    fillColor: "#FFEAD8",
+    fillIntensity: 0.95,
+    fillPosition: [-3, 1.0, 6],
+    rimColor: "#FFECD6",
+    rimIntensity: 0.65,
+    rimPosition: [2, 4, -5],
+    exposure: 1.1,
   },
   shadow: {
     width: 2.2,

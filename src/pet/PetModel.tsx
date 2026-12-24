@@ -8,16 +8,25 @@ import type { LuluRig } from "./petAnimations";
 import { luluTheme } from "./petTheme";
 
 const MODEL_URL = "/models/capybara-lulu.glb";
-const HIDDEN_BY_DEFAULT = new Set(["ClosedEyeL", "ClosedEyeR", "HappyEyeL", "HappyEyeR"]);
+const HIDDEN_BY_DEFAULT = new Set([
+  "ClosedEyeL",
+  "ClosedEyeR",
+  "HappyEyeL",
+  "HappyEyeR",
+  "OpenMouth",
+  "Teeth",
+]);
 const KNOWN_CATEGORIES = new Set([
   "body",
+  "headSkin",
   "earInner",
-  "muzzle",
   "shorts",
   "orange",
   "leaf",
   "stem",
   "mouth",
+  "mouthInside",
+  "teeth",
   "eyeLine",
   "eyeRim",
   "eyeWhite",
@@ -26,6 +35,11 @@ const KNOWN_CATEGORIES = new Set([
   "pupil",
   "highlight",
   "blush",
+  "strap",
+  "pouch",
+  "pouchGreen",
+  "pouchNose",
+  "pouchCheek",
 ]);
 
 useGLTF.preload(MODEL_URL);
@@ -37,7 +51,7 @@ interface PreparedModel {
 
 const smoothstep = THREE.MathUtils.smoothstep;
 
-/** 由材质名得到主题里的部件分类：Mat_muzzle -> muzzle。 */
+/** 由材质名得到主题里的部件分类：Mat_headSkin -> headSkin。 */
 function categoryOf(mesh: THREE.Mesh): string {
   const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
   const name = material?.name ?? "";
@@ -47,7 +61,6 @@ function categoryOf(mesh: THREE.Mesh): string {
   // 兼容旧/改名后的 GLB 节点名。
   const n = mesh.name;
   if (/^(HeadShape|Torso|ArmShape|LegShape|EarOuter)/.test(n)) return "body";
-  if (n.startsWith("Muzzle")) return "muzzle";
   if (n.startsWith("Shorts") || n === "WaistBand") return "shorts";
   if (n.startsWith("Orange")) return "orange";
   if (n === "Leaf") return "leaf";
@@ -73,20 +86,21 @@ function radialGradientTexture(size: number, draw: (context: CanvasRenderingCont
   return new THREE.CanvasTexture(canvas);
 }
 
-function createMuzzleTexture(theme: typeof luluTheme) {
-  const texture = radialGradientTexture(512, (context, size) => {
-    const cx = size * 0.5;
-    const cy = size * 0.41;
-    const gradient = context.createRadialGradient(cx, cy, size * 0.02, cx, cy, size * 0.52);
-    gradient.addColorStop(0, theme.colors.muzzleLight);
-    gradient.addColorStop(0.18, theme.colors.muzzleLight);
-    gradient.addColorStop(0.58, theme.colors.muzzle);
-    gradient.addColorStop(1, theme.colors.muzzle);
-    context.fillStyle = theme.colors.muzzle;
-    context.fillRect(0, 0, size, size);
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, size, size);
-  });
+/** HeadShape 的 UV.x 直接编码鼻吻遮罩；这张横向渐变贴图把遮罩变成 body → 橙色鼻吻。 */
+function createHeadTexture(theme: typeof luluTheme) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 32;
+  const context = canvas.getContext("2d")!;
+  const gradient = context.createLinearGradient(0, 0, canvas.width, 0);
+  gradient.addColorStop(0, theme.colors.body);
+  gradient.addColorStop(0.05, theme.colors.body);
+  gradient.addColorStop(0.18, theme.colors.muzzle);
+  gradient.addColorStop(0.9, theme.colors.muzzle);
+  gradient.addColorStop(1, theme.colors.muzzleLight);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
@@ -121,13 +135,14 @@ function baseMaterialParameters(theme: typeof luluTheme): THREE.MeshPhysicalMate
     sheen: theme.material.sheen,
     sheenColor: new THREE.Color(theme.material.sheenColor),
     sheenRoughness: 0.85,
+    specularIntensity: 0.25,
   };
 }
 
 function createPartMaterial(
   category: string,
   theme: typeof luluTheme,
-  textures: { muzzle: THREE.Texture; blushAlpha: THREE.Texture },
+  textures: { head: THREE.Texture; blushAlpha: THREE.Texture },
 ): THREE.Material {
   const base = baseMaterialParameters(theme);
   const colors = theme.colors;
@@ -137,6 +152,7 @@ function createPartMaterial(
     clearcoat: theme.material.eyeClearcoat,
     clearcoatRoughness: theme.material.eyeClearcoatRoughness,
     sheen: 0,
+    specularIntensity: 1,
   };
 
   switch (category) {
@@ -146,10 +162,14 @@ function createPartMaterial(
         color: "#ffffff",
         vertexColors: true,
       });
+    case "headSkin":
+      return new THREE.MeshPhysicalMaterial({
+        ...base,
+        color: "#ffffff",
+        map: textures.head,
+      });
     case "earInner":
       return new THREE.MeshPhysicalMaterial({ ...base, color: colors.earInner });
-    case "muzzle":
-      return new THREE.MeshPhysicalMaterial({ ...base, color: "#ffffff", map: textures.muzzle });
     case "shorts":
       return new THREE.MeshPhysicalMaterial({ ...base, color: colors.shorts });
     case "orange":
@@ -177,6 +197,22 @@ function createPartMaterial(
         clearcoat: 0.02,
         sheen: 0,
       });
+    case "mouthInside":
+      return new THREE.MeshPhysicalMaterial({
+        ...base,
+        color: colors.mouthInside,
+        roughness: 0.78,
+        clearcoat: 0.02,
+        sheen: 0,
+      });
+    case "teeth":
+      return new THREE.MeshPhysicalMaterial({
+        ...base,
+        color: colors.teeth,
+        roughness: 0.34,
+        clearcoat: 0.15,
+        sheen: 0.1,
+      });
     case "eyeLine":
       return new THREE.MeshPhysicalMaterial({
         ...base,
@@ -203,6 +239,20 @@ function createPartMaterial(
         clearcoat: 0.85,
         clearcoatRoughness: 0.08,
       });
+    case "strap":
+      return new THREE.MeshPhysicalMaterial({
+        ...base,
+        color: colors.strap,
+        side: THREE.DoubleSide,
+      });
+    case "pouch":
+      return new THREE.MeshPhysicalMaterial({ ...base, color: colors.pouch });
+    case "pouchGreen":
+      return new THREE.MeshPhysicalMaterial({ ...base, color: colors.pouchGreen });
+    case "pouchNose":
+      return new THREE.MeshPhysicalMaterial({ ...base, color: colors.pouchNose });
+    case "pouchCheek":
+      return new THREE.MeshPhysicalMaterial({ ...base, color: colors.pouchCheek });
     default:
       return new THREE.MeshPhysicalMaterial({ ...base, color: colors.body });
   }
@@ -262,7 +312,7 @@ function prepareModel(source: THREE.Group): PreparedModel {
   const model = source.clone(true);
   model.updateMatrixWorld(true);
   const textures = {
-    muzzle: createMuzzleTexture(luluTheme),
+    head: createHeadTexture(luluTheme),
     blushAlpha: createBlushAlphaTexture(),
   };
   const materials = new Map<string, THREE.Material>();
@@ -311,9 +361,13 @@ function prepareModel(source: THREE.Group): PreparedModel {
     closedR: find("ClosedEyeR"),
     happyL: find("HappyEyeL"),
     happyR: find("HappyEyeR"),
+    upperLidL: find("UpperLidL"),
+    upperLidR: find("UpperLidR"),
     pupilL: find("PupilL"),
     pupilR: find("PupilR"),
     mouth: find("Mouth"),
+    openMouth: find("OpenMouth"),
+    teeth: find("Teeth"),
     base: {
       earLZ: find("EarL").rotation.z,
       earRZ: find("EarR").rotation.z,

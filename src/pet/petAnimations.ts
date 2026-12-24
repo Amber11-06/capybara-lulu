@@ -19,9 +19,13 @@ export interface LuluRig {
   closedR: THREE.Object3D;
   happyL: THREE.Object3D;
   happyR: THREE.Object3D;
+  upperLidL: THREE.Object3D;
+  upperLidR: THREE.Object3D;
   pupilL: THREE.Object3D;
   pupilR: THREE.Object3D;
   mouth: THREE.Object3D;
+  openMouth: THREE.Object3D;
+  teeth: THREE.Object3D;
   base: {
     earLZ: number;
     earRZ: number;
@@ -107,7 +111,7 @@ export function updateLuluPose({
   if (mood === "paused" || mood === "sleep") lidMode = "closed";
   if (mood === "petted" || mood === "celebrate") lidMode = "happy";
 
-  // 眨眼使用眼睑缩放；不是旧版那样切换到贴图弧线。
+  // 眨眼通过眼球纵向缩放完成；固定的 UpperLid 上眼睑负责半睁的神态。
   if (lidMode === "open") {
     if (nowMs > blink.next) {
       blink.until = nowMs + anim.blinkDuration * 1000;
@@ -178,6 +182,7 @@ export function updateLuluPose({
   switch (mood) {
     case "idle": {
       rootRotZ = Math.sin(time * 1.2) * sway;
+      eyeDroop = 0.97;
       headRx += Math.sin(time * 1.25) * sway * 0.3;
       headRz += Math.sin(time * 0.8 + 0.6) * sway * 0.45;
       const earTwitch = Math.pow(Math.max(0, Math.sin(time * 0.65 + 0.4)), 18) * 0.45;
@@ -356,10 +361,16 @@ export function updateLuluPose({
 
   const happy = lidMode === "happy";
   const closed = lidMode === "closed";
+  const mouthOpen = mood === "remind" || lidMode === "happy";
   rig.eyeL.visible = lidMode === "open";
   rig.eyeR.visible = lidMode === "open";
   rig.happyL.visible = happy;
   rig.happyR.visible = happy;
+  rig.upperLidL.visible = lidMode === "open";
+  rig.upperLidR.visible = lidMode === "open";
   rig.closedL.visible = closed;
   rig.closedR.visible = closed;
+  rig.mouth.visible = !mouthOpen;
+  rig.openMouth.visible = mouthOpen;
+  rig.teeth.visible = mouthOpen;
 }

@@ -1,6 +1,6 @@
 [package]
 name = "capybara-lulu"
-version = "1.1.0"
+version = "1.2.0"
 description = "水豚噜噜 · 3D 桌宠、日程提醒、专注计时与自律日报"
 authors = ["Amber11-06"]
 license = "MIT"
