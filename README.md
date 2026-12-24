@@ -20,9 +20,10 @@
 ### 桌宠：会陪你，也会叫你
 
 - 透明、无边框、置顶的 320×380 桌宠窗口。除桌宠和气泡区域外**整窗点击穿透**，不挡桌面操作。
+- 造型以参考图为基准：PBR 软胶盲盒质感，**完全移除外描边与 Toon 着色**；头身融合的蛋形比例、橙色大嘴筒与柔和径向渐变、自然下垂的手臂、厚实分腿短裤、立体蓝眼睛和头顶橘子，脚下带柔光接触阴影。
 - 由本机 Rust 主进程轮询全局光标，并依据前端上报的 2D 命中矩形实时切换命中状态；不依赖 WebView 内部透明区域的 hit test。
 - 单击摸摸（爱心粒子）、双击打开工作台、右键打开原生菜单、按住拖动。
-- 8 种程序化动画状态，按 `remind > celebrate > dragged > petted > focus > paused > idle` 的优先级播放；夜间自动进入睡眠。
+- 8 种程序化动画状态，按 `remind > celebrate > dragged > petted > focus > paused > idle` 的优先级播放；夜间自动进入睡眠。呼吸、摇摆、眨眼、弹跳幅度、耳朵与橘子延迟跟随都集中在 `petTheme.anim`。
 - 气泡队列最多同时显示 2 条，8 秒自动消失，悬停暂停倒计时；支持「开始专注」「查看任务」「打开日报」等动作。
 - 到点未开始会弹出**独立强提醒小窗**，窗口隐藏时由主进程保留队列，恢复后补偿显示。系统通知与提示音可由设置静音。
 
@@ -71,11 +72,13 @@
 
 ![桌宠状态](docs/screenshots/pet-moods.png)
 
+待机、专注、暂停、打盹、被摸摸、提醒、拖拽、完成庆祝。
+
 ## 下载与运行
 
 当前提供 **Windows 10/11 x64** 安装包，见 [Releases](https://github.com/Amber11-06/capybara-lulu/releases/latest)。
 
-1. 下载并运行 `Capybara-Lulu_1.0.0_x64-setup.exe`。
+1. 下载并运行 `Capybara-Lulu_1.1.0_x64-setup.exe`。
 2. 首次启动会弹出欢迎页，可以直接「载入示例数据」体验完整看板；也可以在桌宠上双击或右键「打开工作台」。
 3. 需要 WebView2 Runtime（Windows 11 通常已自带，Windows 10 安装器会尝试在线引导安装）。
 
@@ -125,7 +128,7 @@
 
 - **桌面壳**：Tauri 2（Rust 主进程负责数据、计时、调度、文件解析与系统集成）
 - **前端**：React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + Zustand
-- **3D**：Three.js + React Three Fiber / Drei，程序化生成 GLB；卡通着色 + 描边 + 8 段程序动画
+- **3D**：Three.js + React Three Fiber / Drei，程序化生成 GLB；`MeshPhysicalMaterial` PBR 软胶、三点柔光、接触阴影与 8 段程序动画
 - **拖拽**：dnd-kit；**图表**：ECharts；**校验**：Zod
 - **存储**：SQLite（rusqlite bundled），WAL 模式
 - **解析**：Rust 侧 `calamine`（xlsx）、`zip` + `quick-xml`（docx）、手写 ICS/重复规则解析
@@ -151,9 +154,25 @@
 - **桌宠输入**：主进程以 35ms 周期读取全局光标，结合前端上报命中区域切换 `ignore_cursor_events`；只在悬停/气泡时接管鼠标。
 - **窗口布局**：桌宠右下角贴边；工作台默认放在桌宠左侧的可用区域，避免挡住右下角卡片。工作台可自由拖动/缩放（最小 620×460）。
 
+### 桌宠表现层与主题
+
+桌宠表现层与业务层解耦，后续改外观只需要动这几个文件：
+
+| 文件 | 作用 |
+| --- | --- |
+| `src/pet/petTheme.ts` | 颜色、材质、比例、动画、灯光、接触阴影；**唯一主题配置** |
+| `scripts/model/build-model.mjs` | 读取主题比例，程序化生成软胶版 GLB（33,852 三角面 / 826 KB） |
+| `src/pet/PetModel.tsx` | 模型加载、PBR 材质替换、嘴筒径向渐变、腮红柔边、腹部顶点渐变 |
+| `src/pet/petAnimations.ts` | 保留 `PetMood` 输入，负责呼吸/摇摆/眨眼/弹跳与耳朵、橘子延迟跟随 |
+| `src/pet/PetScene.tsx` | 相机、柔光三灯、接触阴影与色调映射 |
+
+- 比例字段改动后运行 `npm run build:model` 重新生成 GLB；颜色、材质、灯光和动画参数在运行时直接读取。
+- **色调映射说明**：参考图的亮黄/亮橙在 ACES Filmic 下会被明显洗成米色，因此默认使用 `THREE.NeutralToneMapping`（`petTheme.light.toneMapping = "neutral"`）来保住配色。想严格使用 ACES 时改成 `"aces"` 即可；曝光、三灯与接触阴影都已主题化。
+- 当前没有改动 Tauri 窗口、点击穿透逻辑、看板、计时、导入、调度、日报与 IPC。
+
 ## 开发与构建
 
-环境要求：Node.js 20+、Rust stable、MSVC（Windows）、WebView2 Runtime。Tauri CLI 已作为前端开发依赖提供。
+环境要求：Node.js 22.18+（`build:model` 会直接读取 TypeScript 主题文件，因此比只运行前端需要更新的 Node；推荐 Node 24）、Rust stable、MSVC（Windows）、WebView2 Runtime。Tauri CLI 已作为前端开发依赖提供。
 
 ```powershell
 npm install
@@ -178,7 +197,7 @@ npm run build:icon             # 应用图标（SVG 源在 scripts/icons/）
 src/                     React 前端（pet / board / reminder）
 src-tauri/src/           Rust 主进程
 public/models/           运行时加载的 GLB 与 manifest
-scripts/model/           程序化水豚建模、预览页
+scripts/model/           程序化水豚建模
 scripts/icons/           图标源文件与生成脚本
 examples/                可直接导入体验的示例文档
 docs/screenshots/        README 截图
@@ -202,19 +221,21 @@ docs/screenshots/        README 截图
 - 看板：跨列拖拽、进行中冲突确认、新建/编辑/删除、状态筛选、清空筛选、设置保存与静音。
 - 导入：xlsx / docx / md / ics 解析、本地文件选择器、确认导入生成卡片与未来 14 天实例、OpenAI 兼容 LLM（本地 mock 端点）与降级。
 - 日报：7 天/30 天切换、日期前后切换、快照数据展示；实际运行中 23:59:50 自动生成了当日报告，并弹出「今日自律报告已生成」气泡；启动补齐与快照不可变性由 Rust 单测覆盖。
+- 桌宠外观重做：8 种状态逐一核对（待机、专注、暂停、打盹、被摸摸、提醒、拖拽、完成庆祝）；呼吸/眨眼/耳朵与橘子跟随正常；无外描边、PBR 软胶材质、三点柔光与接触阴影生效；命中框随新轮廓更新，浏览器内的摸摸与拖拽回归通过，命中与穿透代码路径未改动。
 - 发布产物：NSIS 安装器静默安装成功，安装后的可执行文件可以启动；卸载器也能正常移除安装目录。
 
 尚未在本次自动化中覆盖：Windows 通知中心的实际弹窗/提示音展示（调用已实现并做静默失败保护）、应用长时间运行的稳定性。
 
 ## 范围与限制
 
-- 当前版本包含 **M1（桌宠/看板/计时/提醒）与 M2（导入/日报）**。M3 未包含：外观自定义、云同步、AI 代理、照片生成 3D 模型。
+- 当前版本包含 **M1（桌宠/看板/计时/提醒）与 M2（导入/日报）**。M3 未包含：云同步、AI 代理、照片生成 3D 模型（桌宠颜色、比例、材质、灯光与动画参数已通过 `petTheme.ts` 开放）。
 - 文档导入不支持 PDF 与图片 OCR；请先导出为支持格式。
 - 重复规则支持常见 `FREQ=DAILY/WEEKLY/MONTHLY/YEARLY`、`BYDAY`、`INTERVAL`、`COUNT`、`UNTIL` 等；不支持完整的 RFC 5545 所有扩展语法。
 - LLM 输出仍由 Zod 与业务规则二次校验；未配置 LLM 或请求失败时会自动退回本地规则，并在导入页提示原因。
 - 安装包未做商业代码签名；Windows SmartScreen 可能提示未知发布者。
 - Tauri 的 WebView2 在某些被安全策略锁定的目录中可能无法启动；如遇 `Failed to setup app`，把程序移动到普通用户目录运行。
-- 3D 模型约 2.2 万三角面、625 KB，未做 Draco 压缩，高于最初方案里 ≤5k 面的软目标；这样保留了圆润轮廓与眼睛细节。静止 5 秒后 UI 降到 15fps，窗口隐藏时暂停渲染；如需更低面数，可调整 `scripts/model/build-model.mjs` 的分段参数重新生成。
+- 3D 模型约 3.4 万三角面、826 KB，未做 Draco 压缩；程序化路径优先保留圆润轮廓、平滑旋转体与眼睛/嘴筒细节，因此高于最初方案里 ≤15k 面的目标。静止 5 秒后 UI 降到 15fps，窗口隐藏时暂停渲染；如需更低面数，可调整 `scripts/model/build-model.mjs` 的分段参数重新生成。
+- 本轮只重做桌宠 3D 表现层；应用图标、窗口/托盘图标和看板 UI 仍沿用 v1.0.0。
 
 ## 致谢
 
