@@ -214,6 +214,7 @@ docs/screenshots/        README 截图
 - LLM 输出仍由 Zod 与业务规则二次校验；未配置 LLM 或请求失败时会自动退回本地规则，并在导入页提示原因。
 - 安装包未做商业代码签名；Windows SmartScreen 可能提示未知发布者。
 - Tauri 的 WebView2 在某些被安全策略锁定的目录中可能无法启动；如遇 `Failed to setup app`，把程序移动到普通用户目录运行。
+- 3D 模型约 2.2 万三角面、625 KB，未做 Draco 压缩，高于最初方案里 ≤5k 面的软目标；这样保留了圆润轮廓与眼睛细节。静止 5 秒后 UI 降到 15fps，窗口隐藏时暂停渲染；如需更低面数，可调整 `scripts/model/build-model.mjs` 的分段参数重新生成。
 
 ## 致谢
 
