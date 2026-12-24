@@ -1,0 +1,61 @@
+[package]
+name = "capybara-lulu"
+version = "1.0.0"
+description = "水豚噜噜 · 3D 桌宠、日程提醒、专注计时与自律日报"
+authors = ["Amber11-06"]
+license = "MIT"
+repository = "https://github.com/Amber11-06/capybara-lulu"
+homepage = "https://github.com/Amber11-06/capybara-lulu"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "capybara_lulu_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+quick-xml = "0.36"
+zip = { version = "=2.2.2", default-features = false, features = ["deflate"] }
+calamine = { version = "0.26", features = ["dates"] }
+reqwest = { version = "0.12", features = ["json"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+uuid = { version = "1", features = ["v4"] }
+anyhow = "1"
+regex = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_System_SystemInformation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+# MSVC 的编译器在 /Z7 调试记录下编译 sqlite3.c 时可能触发 D8050；
+# 依赖不生成调试信息，应用自身的调试体验不受影响。
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0

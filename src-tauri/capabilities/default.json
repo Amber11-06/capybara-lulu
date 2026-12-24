@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "水豚噜噜默认权限：事件监听、文件选择与系统通知",
+  "windows": ["pet", "board", "reminder"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:allow-outer-position",
+    "core:window:allow-set-position",
+    "dialog:default",
+    "notification:default"
+  ]
+}
