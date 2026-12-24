@@ -75,7 +75,7 @@
 
 当前提供 **Windows 10/11 x64** 安装包，见 [Releases](https://github.com/Amber11-06/capybara-lulu/releases/latest)。
 
-1. 下载并运行 `Capybara Lulu_1.0.0_x64-setup.exe`。
+1. 下载并运行 `Capybara-Lulu_1.0.0_x64-setup.exe`。
 2. 首次启动会弹出欢迎页，可以直接「载入示例数据」体验完整看板；也可以在桌宠上双击或右键「打开工作台」。
 3. 需要 WebView2 Runtime（Windows 11 通常已自带，Windows 10 安装器会尝试在线引导安装）。
 
