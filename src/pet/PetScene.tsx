@@ -113,7 +113,10 @@ export function PetScene({ frameloop }: { frameloop: "always" | "demand" | "paus
       gl={{ alpha: true, antialias: true, premultipliedAlpha: true }}
       camera={{ fov: 30, near: 0.1, far: 60, position: [0, 2.05, 8.35] }}
       frameloop={frameloop === "paused" ? "demand" : frameloop}
-      style={{ background: "transparent" }}
+      style={{
+        background: "transparent",
+        filter: `saturate(${luluTheme.light.saturation})`,
+      }}
     >
       <Suspense fallback={null}>
         <SceneContent frameloop={frameloop} />

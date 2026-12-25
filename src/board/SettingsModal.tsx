@@ -463,7 +463,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
               </span>
             </div>
             <div className="mt-3 flex items-center justify-between text-[9px] font-semibold text-faint">
-            <span>水豚噜噜 v{info?.version ?? "1.2.0"} · Local-first</span>
+            <span>水豚噜噜 v{info?.version ?? "1.3.0"} · Local-first</span>
               <span>MIT License · Amber11-06</span>
             </div>
           </Section>

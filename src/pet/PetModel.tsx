@@ -35,11 +35,6 @@ const KNOWN_CATEGORIES = new Set([
   "pupil",
   "highlight",
   "blush",
-  "strap",
-  "pouch",
-  "pouchGreen",
-  "pouchNose",
-  "pouchCheek",
 ]);
 
 useGLTF.preload(MODEL_URL);
@@ -86,20 +81,38 @@ function radialGradientTexture(size: number, draw: (context: CanvasRenderingCont
   return new THREE.CanvasTexture(canvas);
 }
 
-/** HeadShape 的 UV.x 直接编码鼻吻遮罩；这张横向渐变贴图把遮罩变成 body → 橙色鼻吻。 */
+/** HeadShape 的 UV.x 编码鼻吻遮罩，UV.y 编码上下位置；运行时生成一张 body → 橙色鼻吻的渐变贴图。 */
 function createHeadTexture(theme: typeof luluTheme) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
-  canvas.height = 32;
+  canvas.height = 256;
   const context = canvas.getContext("2d")!;
-  const gradient = context.createLinearGradient(0, 0, canvas.width, 0);
-  gradient.addColorStop(0, theme.colors.body);
-  gradient.addColorStop(0.05, theme.colors.body);
-  gradient.addColorStop(0.18, theme.colors.muzzle);
-  gradient.addColorStop(0.9, theme.colors.muzzle);
-  gradient.addColorStop(1, theme.colors.muzzleLight);
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  const image = context.createImageData(canvas.width, canvas.height);
+  const parse = (hex: string) => [
+    Number.parseInt(hex.slice(1, 3), 16),
+    Number.parseInt(hex.slice(3, 5), 16),
+    Number.parseInt(hex.slice(5, 7), 16),
+  ];
+  const body = parse(theme.colors.body);
+  const top = parse(theme.colors.muzzleLight);
+  const mid = parse(theme.colors.muzzle);
+  const deep = parse(theme.colors.muzzleDeep);
+  const mix = (a: number[], b: number[], t: number) => a.map((value, index) => value + (b[index] - value) * t);
+  for (let y = 0; y < canvas.height; y++) {
+    // Canvas 顶行对应 UV.y = 1（鼻吻上缘），因此从下缘的深橙过渡到上缘的浅橙。
+    const vertical = 1 - y / (canvas.height - 1);
+    const snout = vertical < 0.5 ? mix(deep, mid, vertical * 2) : mix(mid, top, (vertical - 0.5) * 2);
+    for (let x = 0; x < canvas.width; x++) {
+      const mask = smoothstep(x / (canvas.width - 1), 0.04, 0.19);
+      const color = mix(body, snout, mask);
+      const index = (y * canvas.width + x) * 4;
+      image.data[index] = color[0];
+      image.data[index + 1] = color[1];
+      image.data[index + 2] = color[2];
+      image.data[index + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.ClampToEdgeWrapping;
@@ -135,7 +148,7 @@ function baseMaterialParameters(theme: typeof luluTheme): THREE.MeshPhysicalMate
     sheen: theme.material.sheen,
     sheenColor: new THREE.Color(theme.material.sheenColor),
     sheenRoughness: 0.85,
-    specularIntensity: 0.25,
+    specularIntensity: 0.26,
   };
 }
 
@@ -226,11 +239,23 @@ function createPartMaterial(
     case "eyeWhite":
       return new THREE.MeshPhysicalMaterial({ ...eyeParameters, color: colors.eyeWhite });
     case "iris":
-      return new THREE.MeshPhysicalMaterial({ ...eyeParameters, color: colors.iris });
+      return new THREE.MeshPhysicalMaterial({
+        ...eyeParameters,
+        color: colors.iris,
+        roughness: 0.26,
+        clearcoat: 0.16,
+        specularIntensity: 0.5,
+      });
     case "irisLight":
       return new THREE.MeshPhysicalMaterial({ ...eyeParameters, color: colors.irisLight });
     case "pupil":
-      return new THREE.MeshPhysicalMaterial({ ...eyeParameters, color: colors.pupil });
+      return new THREE.MeshPhysicalMaterial({
+        ...eyeParameters,
+        color: colors.pupil,
+        roughness: 0.2,
+        clearcoat: 0.2,
+        specularIntensity: 0.6,
+      });
     case "highlight":
       return new THREE.MeshPhysicalMaterial({
         ...eyeParameters,
@@ -239,20 +264,6 @@ function createPartMaterial(
         clearcoat: 0.85,
         clearcoatRoughness: 0.08,
       });
-    case "strap":
-      return new THREE.MeshPhysicalMaterial({
-        ...base,
-        color: colors.strap,
-        side: THREE.DoubleSide,
-      });
-    case "pouch":
-      return new THREE.MeshPhysicalMaterial({ ...base, color: colors.pouch });
-    case "pouchGreen":
-      return new THREE.MeshPhysicalMaterial({ ...base, color: colors.pouchGreen });
-    case "pouchNose":
-      return new THREE.MeshPhysicalMaterial({ ...base, color: colors.pouchNose });
-    case "pouchCheek":
-      return new THREE.MeshPhysicalMaterial({ ...base, color: colors.pouchCheek });
     default:
       return new THREE.MeshPhysicalMaterial({ ...base, color: colors.body });
   }
@@ -361,8 +372,6 @@ function prepareModel(source: THREE.Group): PreparedModel {
     closedR: find("ClosedEyeR"),
     happyL: find("HappyEyeL"),
     happyR: find("HappyEyeR"),
-    upperLidL: find("UpperLidL"),
-    upperLidR: find("UpperLidR"),
     pupilL: find("PupilL"),
     pupilR: find("PupilR"),
     mouth: find("Mouth"),

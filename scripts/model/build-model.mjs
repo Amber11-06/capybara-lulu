@@ -1,21 +1,21 @@
 /**
- * 水豚噜噜 3D 模型生成器（暖色毛绒/软胶版）
+ * 水豚噜噜 3D 模型生成器（“合养精灵 / 小火人”基础造型）
  * ------------------------------------------------------------
  * 只负责生成静态几何与部件层级，颜色/材质/灯光/动画由 src/pet/petTheme.ts 驱动。
  * 比例参数同样来自 petTheme.ts；修改比例后重新运行本脚本。
  *
  *   CapybaraLulu
- *   ├─ Torso / Shorts / ShortsCuffL / ShortsCuffR / Strap
- *   ├─ Pouch -> PouchBody / PouchCap / PouchEarL/R / PouchArmL/R / PouchEyeL/R / PouchNose / PouchCheekL/R
+ *   ├─ Torso / Shorts / ShortsCuffL / ShortsCuffR
  *   ├─ Head
  *   │  ├─ HeadShape（黄脸 + 一体化橙色嘴筒贴图）
  *   │  ├─ Mouth / OpenMouth / Teeth -> TeethGap
  *   │  ├─ EarL -> EarOuterL / EarInnerL
  *   │  ├─ EarR -> EarOuterR / EarInnerR
- *   │  ├─ EyeSlotL -> EyeL / ClosedEyeL / HappyEyeL / UpperLidL
- *   │  ├─ EyeSlotR -> EyeR / ClosedEyeR / HappyEyeR / UpperLidR
- *   │  └─ Hat -> Orange / Stem
- *   ├─ ArmL / ArmR
+ *   │  ├─ EyeSlotL -> EyeL / ClosedEyeL / HappyEyeL
+ *   │  ├─ EyeSlotR -> EyeR / ClosedEyeR / HappyEyeR
+ *   │  └─ Hat -> Orange / LeafStem / Leaf
+ *   ├─ ArmL -> ArmShapeL / ThumbL
+ *   ├─ ArmR -> ArmShapeR / ThumbR
  *   └─ LegL / LegR
  *
  * 运行：npm run build:model（需要 Node 22.18+ 以直接读取 petTheme.ts）
@@ -43,8 +43,8 @@ const BODY = {
   muzzleRx: P.muzzleWidth * 0.87,
   muzzleRy: P.muzzleHeight * 0.77,
   muzzleRz: P.muzzleDepth * 1.0,
-  earRadius: P.earSize * 0.78,
-  earHeight: P.earSize * 1.32,
+  earRadius: P.earSize * 0.66,
+  earHeight: P.earSize * 1.75,
   earDepthRatio: 0.58,
   bodyRx: P.bodyWidth * 0.8,
   bodyRy: P.bodyHeight * 0.66,
@@ -56,40 +56,40 @@ const BODY = {
   legRx: P.legHeight * 0.9,
   legRz: P.legHeight * 0.96,
   orangeRx: P.orangeRadius * 1.36,
-  orangeRy: P.orangeRadius * 1.0,
+  orangeRy: P.orangeRadius * 0.8,
   orangeRz: P.orangeRadius * 1.36,
-  armRadius: P.bodyWidth * 0.21,
-  armLength: P.bodyHeight * 0.85,
+  armRadius: P.bodyWidth * 0.19,
+  armLength: P.bodyHeight * 0.79,
   cuffRx: P.shortsWidth * 0.31,
   cuffRy: P.legHeight * 0.66,
   cuffRz: P.shortsWidth * 0.36,
-  eyeRx: P.headWidth * 0.155,
-  eyeRy: P.headHeight * 0.25,
-  eyeRz: P.headWidth * 0.058,
-  pupilZ: P.headWidth * 0.042,
+  eyeRx: P.headWidth * 0.108,
+  eyeRy: P.headHeight * 0.134,
+  eyeRz: P.headWidth * 0.037,
+  pupilZ: P.headWidth * 0.026,
 };
 
 const LAYOUT = {
   groundY: 0,
   torsoY: 1.13,
   torsoZ: 0,
-  shortsY: 0.56,
-  legX: 0.37,
+  shortsY: 0.538,
+  legX: 0.49,
   legZ: 0.02,
-  cuffY: 0.43,
+  cuffY: 0.385,
   cuffZ: 0.02,
   headPivotY: 1.3,
-  headLocalY: 0.72,
+  headLocalY: 0.58,
   headLocalZ: 0,
-  muzzleLocalY: 0.55,
-  eyeLocalX: P.headWidth * 0.32,
-  eyeLocalY: 1.0,
-  eyeLocalZ: 0.6,
-  earLocalX: 0.8,
-  earLocalY: 1.11,
+  muzzleLocalY: 0.36,
+  eyeLocalX: P.headWidth * 0.31,
+  eyeLocalY: 0.95,
+  eyeLocalZ: 0.553,
+  earLocalX: 0.68,
+  earLocalY: 1.15,
   earLocalZ: -0.02,
-  hatLocalY: 1.31,
-  armX: 0.88,
+  hatLocalY: 1.396,
+  armX: 0.875,
   armY: 1.32,
   armZ: 0.02,
   armRestAngle: 0.1,
@@ -116,11 +116,12 @@ const TORSO_PROFILE = [
 /** 嘴筒不再是一块贴在脸上的独立椭球，而是直接长在头表面的橙色大鼻吻。 */
 const FACE = {
   centerY: LAYOUT.muzzleLocalY - LAYOUT.headLocalY,
-  shapeRadiusX: BODY.muzzleRx * 1.1,
+  colorCenterY: LAYOUT.muzzleLocalY - LAYOUT.headLocalY - 0.04,
+  shapeRadiusX: BODY.muzzleRx * 1.05,
   shapeRadiusY: BODY.muzzleRy * 1.05,
-  colorRadiusX: BODY.muzzleRx * 1.7,
-  colorRadiusY: BODY.muzzleRy * 1.45,
-  bulge: BODY.muzzleRz * 0.85,
+  colorRadiusX: BODY.muzzleRx * 1.6,
+  colorRadiusY: BODY.muzzleRy * 1.58,
+  bulge: BODY.muzzleRz * 0.7,
 };
 
 function snoutMask(x, yLocal, zLocal) {
@@ -134,7 +135,7 @@ function snoutMask(x, yLocal, zLocal) {
 
 function snoutColorMask(x, yLocal, zLocal) {
   const dx = x / FACE.colorRadiusX;
-  const dy = (yLocal - FACE.centerY) / FACE.colorRadiusY;
+  const dy = (yLocal - FACE.colorCenterY) / FACE.colorRadiusY;
   const distance = Math.hypot(dx, dy);
   const edge = THREE.MathUtils.smoothstep(1 - distance, 0.0, 0.85);
   const front = THREE.MathUtils.smoothstep(zLocal / BODY.headRz, -0.02, 0.32);
@@ -145,8 +146,7 @@ function snoutColorMask(x, yLocal, zLocal) {
 function faceSurfaceZ(x, yGroup) {
   const yLocal = yGroup - LAYOUT.headLocalY;
   const ny = yLocal / BODY.headRy;
-  const taper =
-    1 - 0.13 * Math.pow(Math.max(0, ny), 1.45) + 0.025 * Math.max(0, -ny);
+  const taper = 1 + 0.025 * Math.max(0, -ny);
   const rx = BODY.headRx * taper;
   const rz = BODY.headRz * taper;
   const nx = x / rx;
@@ -162,6 +162,7 @@ const MATERIALS = {
   shorts: { color: theme.colors.shorts, roughness: theme.material.roughness },
   orange: { color: theme.colors.orange, roughness: theme.material.roughness },
   stem: { color: theme.colors.stem, roughness: theme.material.roughness },
+  leaf: { color: theme.colors.leaf, roughness: theme.material.roughness },
   mouth: { color: theme.colors.mouth, roughness: theme.material.roughness },
   mouthInside: { color: theme.colors.mouthInside, roughness: 0.78 },
   teeth: { color: theme.colors.teeth, roughness: 0.34 },
@@ -172,11 +173,6 @@ const MATERIALS = {
   irisLight: { color: theme.colors.irisLight, roughness: theme.material.eyeRoughness },
   pupil: { color: theme.colors.pupil, roughness: theme.material.eyeRoughness },
   highlight: { color: theme.colors.highlight, roughness: 0.2 },
-  strap: { color: theme.colors.strap, roughness: theme.material.roughness },
-  pouch: { color: theme.colors.pouch, roughness: theme.material.roughness },
-  pouchGreen: { color: theme.colors.pouchGreen, roughness: theme.material.roughness },
-  pouchNose: { color: theme.colors.pouchNose, roughness: 0.7 },
-  pouchCheek: { color: theme.colors.pouchCheek, roughness: 0.7 },
 };
 
 const materials = new Map();
@@ -258,8 +254,7 @@ function headGeometry() {
   for (let index = 0; index < position.count; index++) {
     const ny = position.getY(index) / BODY.headRy;
     // 顶部略收窄、脸颊略饱满：从“扁球”靠近参考图的蛋形/梨形头。
-    const factor =
-      1 - 0.13 * Math.pow(Math.max(0, ny), 1.45) + 0.025 * Math.max(0, -ny);
+    const factor = 1 + 0.025 * Math.max(0, -ny);
     position.setX(index, position.getX(index) * factor);
     position.setZ(index, position.getZ(index) * factor);
   }
@@ -270,9 +265,13 @@ function headGeometry() {
     const mask = snoutMask(x, y, z);
     const colorMask = snoutColorMask(x, y, z);
     position.setZ(index, z + FACE.bulge * mask);
-    // UV.x 直接编码“鼻吻遮罩”，运行时用它采样 body → muzzle 的渐变贴图。
+    // UV.x 编码鼻吻遮罩，UV.y 编码鼻吻的上下位置（上浅下深）。
     if (uv) {
-      uv.setXY(index, colorMask, 0.5);
+      const vertical = Math.min(
+        1,
+        Math.max(0, (y - FACE.centerY + FACE.shapeRadiusY) / (FACE.shapeRadiusY * 2)),
+      );
+      uv.setXY(index, colorMask, vertical);
     }
   }
   position.needsUpdate = true;
@@ -308,13 +307,14 @@ function armGeometry() {
     [
       [0.0, -h],
       [r * 0.55, -h * 0.985],
-      [r * 0.85, -h * 0.93],
-      [r * 0.9, -h * 0.83],
-      [r * 0.84, -h * 0.7],
-      [r * 0.9, -h * 0.5],
-      [r * 0.97, -h * 0.28],
-      [r * 0.9, -h * 0.12],
-      [r * 0.6, -h * 0.04],
+      [r * 0.8, -h * 0.94],
+      [r * 0.92, -h * 0.85],
+      [r * 0.95, -h * 0.78],
+      [r * 0.72, -h * 0.66],
+      [r * 0.82, -h * 0.45],
+      [r * 0.94, -h * 0.22],
+      [r * 0.88, -h * 0.1],
+      [r * 0.55, -h * 0.035],
       [0.0, 0.0],
     ],
     26,
@@ -345,8 +345,8 @@ function shortsGeometry() {
     [0.98, 0.42],
     [1.0, 0.6],
     [0.99, 0.75],
-    [0.95, 0.9],
-    [0.92, 1.0],
+    [0.97, 0.9],
+    [0.98, 1.0],
   ];
   const bottom = LAYOUT.shortsY - BODY.shortsRy;
   const height = BODY.shortsRy * 2;
@@ -380,88 +380,6 @@ function cuffGeometry() {
   return geometry;
 }
 
-function torsoRatioAt(ny) {
-  if (ny <= TORSO_PROFILE[0][1]) return TORSO_PROFILE[0][0];
-  for (let i = 1; i < TORSO_PROFILE.length; i++) {
-    const [r0, y0] = TORSO_PROFILE[i - 1];
-    const [r1, y1] = TORSO_PROFILE[i];
-    if (ny <= y1) {
-      const t = (ny - y0) / Math.max(1e-6, y1 - y0);
-      return r0 + (r1 - r0) * t;
-    }
-  }
-  return TORSO_PROFILE[TORSO_PROFILE.length - 1][0];
-}
-
-/** 肚子正面在给定世界坐标处的 z。斜挎带用它贴着身体走。 */
-function torsoFrontZ(x, yWorld) {
-  const ny = (yWorld - LAYOUT.torsoY) / BODY.bodyRy;
-  const ratio = torsoRatioAt(ny);
-  const rx = BODY.bodyRx * ratio;
-  const rz = BODY.bodyRz * ratio;
-  if (rx <= 0.0001) return 0;
-  const inside = 1 - (x / rx) * (x / rx);
-  return inside > 0 ? rz * Math.sqrt(inside) : 0;
-}
-
-function strapGeometry() {
-  // 从角色左肩斜到右腰的扁平布带，贴着肚子表面。
-  const curve = new THREE.CatmullRomCurve3(
-    [
-      [0.42, 1.62],
-      [0.4, 1.5],
-      [0.32, 1.34],
-      [0.08, 1.15],
-      [-0.2, 0.99],
-      [-0.48, 0.83],
-      [-0.52, 0.74],
-    ].map(([x, y]) => new THREE.Vector3(x, y, 0)),
-    false,
-    "centripetal",
-  );
-  const samples = 36;
-  const width = 0.16;
-  const lift = 0.03;
-  const points = curve.getPoints(samples);
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-  for (let i = 0; i <= samples; i++) {
-    const previous = points[Math.max(0, i - 1)];
-    const next = points[Math.min(samples, i + 1)];
-    const tx = next.x - previous.x;
-    const ty = next.y - previous.y;
-    const tangentLength = Math.hypot(tx, ty) || 1;
-    const nx = -ty / tangentLength;
-    const ny = tx / tangentLength;
-    const center = points[i];
-    const leftX = center.x + nx * width * 0.5;
-    const leftY = center.y + ny * width * 0.5;
-    const rightX = center.x - nx * width * 0.5;
-    const rightY = center.y - ny * width * 0.5;
-    positions.push(
-      leftX,
-      leftY,
-      torsoFrontZ(leftX, leftY) + lift,
-      rightX,
-      rightY,
-      torsoFrontZ(rightX, rightY) + lift,
-    );
-    uvs.push(i / samples, 0, i / samples, 1);
-    if (i < samples) {
-      const a = i * 2;
-      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-
 /** @param {string} name @param {THREE.BufferGeometry} geometry @param {string} category */
 function makeMesh(name, geometry, category) {
   const mesh = new THREE.Mesh(geometry, { name: category, color: new THREE.Color(MATERIALS[category]?.color ?? "#ff00ff") });
@@ -480,7 +398,7 @@ function makeGroup(name, position = [0, 0, 0]) {
 
 // ---------------------------------------------------------------- build the pet
 const root = makeGroup("CapybaraLulu");
-root.userData.generator = "capybara-lulu procedural warm-plush model";
+root.userData.generator = "capybara-lulu procedural co-raise sprite model";
 
 // 躯干：圆润的软胶肚子，顶部藏进头部、底部藏进短裤。
 const torso = makeMesh(
@@ -510,88 +428,6 @@ for (const side of [-1, 1]) {
   root.add(cuff);
 }
 
-// 斜挎带：从角色左肩斜到右腰，视频里是一条鼠尾草绿色布带。
-const strap = makeMesh("Strap", strapGeometry(), "strap");
-root.add(strap);
-
-// 挂在右腰的小水豚/青蛙布包，奶白脸、绿色顶和粉色鼻子。
-{
-  const pouch = makeGroup("Pouch", [-0.49, 0.74, 0.64]);
-  pouch.rotation.y = 0.16;
-  pouch.scale.setScalar(1.42);
-  root.add(pouch);
-
-  const pouchBody = makeMesh(
-    "PouchBody",
-    ellipsoid(0.158, 0.158, 0.098, { widthSegments: 24, heightSegments: 16 }),
-    "pouch",
-  );
-  pouch.add(pouchBody);
-
-  const pouchCap = makeMesh(
-    "PouchCap",
-    ellipsoid(0.15, 0.1, 0.102, { widthSegments: 24, heightSegments: 16 }),
-    "pouchGreen",
-  );
-  pouchCap.position.set(0, 0.085, -0.004);
-  pouch.add(pouchCap);
-
-  for (const side of [-1, 1]) {
-    const suffix = side < 0 ? "L" : "R";
-    const ear = makeMesh(
-      `PouchEar${suffix}`,
-      ellipsoid(0.045, 0.06, 0.03, { widthSegments: 14, heightSegments: 10 }),
-      "pouchGreen",
-    );
-    ear.position.set(side * 0.12, 0.155, 0.0);
-    ear.rotation.z = side * -0.38;
-    pouch.add(ear);
-
-    const arm = makeMesh(
-      `PouchArm${suffix}`,
-      ellipsoid(0.038, 0.06, 0.042, { widthSegments: 14, heightSegments: 10 }),
-      "pouchGreen",
-    );
-    arm.position.set(side * 0.145, 0.005, 0.022);
-    arm.rotation.z = side * -0.55;
-    pouch.add(arm);
-
-    const eye = makeMesh(
-      `PouchEye${suffix}`,
-      ellipsoid(0.021, 0.022, 0.012, { widthSegments: 12, heightSegments: 8 }),
-      "pupil",
-    );
-    eye.position.set(side * 0.054, 0.024, 0.089);
-    pouch.add(eye);
-
-    const glint = makeMesh(
-      `PouchEyeGlint${suffix}`,
-      ellipsoid(0.006, 0.006, 0.004, { widthSegments: 10, heightSegments: 8 }),
-      "highlight",
-    );
-    glint.position.set(side * 0.054 - 0.005, 0.031, 0.105);
-    pouch.add(glint);
-  }
-
-  const pouchNose = makeMesh(
-    "PouchNose",
-    ellipsoid(0.038, 0.025, 0.018, { widthSegments: 14, heightSegments: 10 }),
-    "pouchNose",
-  );
-  pouchNose.position.set(0, -0.03, 0.092);
-  pouch.add(pouchNose);
-
-  for (const side of [-1, 1]) {
-    const cheek = makeMesh(
-      `PouchCheek${side < 0 ? "L" : "R"}`,
-      ellipsoid(0.032, 0.019, 0.006, { widthSegments: 14, heightSegments: 10 }),
-      "pouchCheek",
-    );
-    cheek.position.set(side * 0.09, -0.058, 0.072);
-    pouch.add(cheek);
-  }
-}
-
 // 头部（枢轴在头部下方，便于轻微点头/侧倾）。
 const head = makeGroup("Head", [0, LAYOUT.headPivotY, 0]);
 root.add(head);
@@ -604,21 +440,21 @@ const headShape = makeMesh(
 headShape.position.set(0, LAYOUT.headLocalY, LAYOUT.headLocalZ);
 head.add(headShape);
 
-// 细棕弧线微笑，轻轻贴在嘴筒前表面；开心/提醒时再切换为张嘴。
-const mouthCenterY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.14;
+// 贴近嘴筒下半部的细小弧线；开心/提醒时再切换为张嘴。
+const mouthCenterY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.45;
 {
-  const half = BODY.muzzleRx * 0.24;
+  const half = BODY.muzzleRx * 0.2;
   const xs = [-half, -half * 0.52, 0, half * 0.52, half];
   const ys = [
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.02,
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.08,
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.12,
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.08,
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.02,
+    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.38,
+    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.43,
+    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.46,
+    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.43,
+    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.38,
   ];
   const smile = tube(
     xs.map((x, index) => [x, ys[index], faceSurfaceZ(x, ys[index]) + 0.008]),
-    0.011,
+    0.0065,
     28,
     6,
   );
@@ -626,11 +462,11 @@ const mouthCenterY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.14;
   head.add(mouth);
 }
 
-// 视频中开心时的大张嘴：深色口腔 + 白色上排牙齿，默认隐藏。
+// 开心/提醒时的小张嘴：深色口腔 + 白色上排牙齿，默认隐藏。
 {
   const mouthZ = faceSurfaceZ(0, mouthCenterY) + 0.016;
-  const cavityRx = BODY.muzzleRx * 0.24;
-  const cavityRy = BODY.muzzleRy * 0.3;
+  const cavityRx = BODY.muzzleRx * 0.19;
+  const cavityRy = BODY.muzzleRy * 0.25;
   const cavity = makeMesh(
     "OpenMouth",
     ellipsoid(cavityRx, cavityRy, 0.035, { widthSegments: 28, heightSegments: 18 }),
@@ -666,19 +502,19 @@ for (const side of [-1, 1]) {
   ear.add(outer);
   const inner = makeMesh(
     `EarInner${suffix}`,
-    ellipsoid(BODY.earRadius * 0.32, BODY.earHeight * 0.18, 0.018, { widthSegments: 18, heightSegments: 12 }),
+    ellipsoid(BODY.earRadius * 0.42, BODY.earHeight * 0.3, 0.02, { widthSegments: 18, heightSegments: 12 }),
     "earInner",
   );
-  inner.position.set(0, BODY.earHeight * 0.36, BODY.earRadius * 0.44);
+  inner.position.set(0, BODY.earHeight * 0.32, BODY.earRadius * 0.45);
   ear.add(inner);
   head.add(ear);
 }
 
-// 眼睛：淡紫眼白 + 深靛蓝虹膜环 + 大黑瞳 + 白色高光，略微凸出脸部。
+// 眼睛：浅色眼白 + 蓝灰虹膜环 + 大黑瞳 + 白色高光，略凸出脸部。
 for (const side of [-1, 1]) {
   const suffix = side < 0 ? "L" : "R";
   const slot = makeGroup(`EyeSlot${suffix}`, [side * LAYOUT.eyeLocalX, LAYOUT.eyeLocalY, LAYOUT.eyeLocalZ]);
-  slot.rotation.y = side * 0.15;
+  slot.rotation.y = side * 0.08;
   head.add(slot);
 
   const eye = makeGroup(`Eye${suffix}`);
@@ -687,12 +523,11 @@ for (const side of [-1, 1]) {
   const eyeDepth = BODY.eyeRz;
   const rim = makeMesh(
     `EyeRim${suffix}`,
-    ellipsoid(BODY.eyeRx * 1.03, BODY.eyeRy * 1.03, eyeDepth, { widthSegments: 26, heightSegments: 18 }),
+    ellipsoid(BODY.eyeRx * 1.02, BODY.eyeRy * 1.02, eyeDepth, { widthSegments: 26, heightSegments: 18 }),
     "eyeRim",
   );
   rim.position.z = -eyeDepth * 0.12;
   eye.add(rim);
-
   const sclera = makeMesh(
     `Sclera${suffix}`,
     ellipsoid(BODY.eyeRx, BODY.eyeRy, eyeDepth, { widthSegments: 28, heightSegments: 20 }),
@@ -700,34 +535,35 @@ for (const side of [-1, 1]) {
   );
   eye.add(sclera);
 
-  const pupil = makeGroup(`Pupil${suffix}`, [0, 0, BODY.pupilZ]);
+  const pupil = makeGroup(`Pupil${suffix}`, [-side * BODY.eyeRx * 0.12, 0, BODY.pupilZ]);
   eye.add(pupil);
   const iris = makeMesh(
     `Iris${suffix}`,
-    ellipsoid(BODY.eyeRx * 0.76, BODY.eyeRy * 0.8, eyeDepth * 0.56, { widthSegments: 28, heightSegments: 20 }),
+    ellipsoid(BODY.eyeRx * 0.8, BODY.eyeRy * 0.82, eyeDepth * 0.35, { widthSegments: 28, heightSegments: 20 }),
     "iris",
   );
+  iris.position.z = eyeDepth * 0.65 - BODY.pupilZ;
   pupil.add(iris);
   const pupilCore = makeMesh(
     `PupilCore${suffix}`,
-    ellipsoid(BODY.eyeRx * 0.66, BODY.eyeRy * 0.71, eyeDepth * 0.42, { widthSegments: 24, heightSegments: 18 }),
+    ellipsoid(BODY.eyeRx * 0.6, BODY.eyeRy * 0.66, eyeDepth * 0.12, { widthSegments: 24, heightSegments: 18 }),
     "pupil",
   );
-  pupilCore.position.set(0, 0.005, eyeDepth * 0.4);
+  pupilCore.position.set(0, 0.005, eyeDepth * 0.9 - BODY.pupilZ);
   pupil.add(pupilCore);
   const glint = makeMesh(
     `Glint${suffix}`,
-    ellipsoid(BODY.eyeRx * 0.17, BODY.eyeRy * 0.16, eyeDepth * 0.18, { widthSegments: 16, heightSegments: 12 }),
+    ellipsoid(BODY.eyeRx * 0.2, BODY.eyeRy * 0.19, eyeDepth * 0.18, { widthSegments: 16, heightSegments: 12 }),
     "highlight",
   );
-  glint.position.set(-BODY.eyeRx * 0.27, BODY.eyeRy * 0.43, eyeDepth * 0.93);
+  glint.position.set(BODY.eyeRx * 0.25, BODY.eyeRy * 0.33, eyeDepth - BODY.pupilZ + 0.004);
   pupil.add(glint);
   const glintSmall = makeMesh(
     `GlintSmall${suffix}`,
-    ellipsoid(BODY.eyeRx * 0.065, BODY.eyeRy * 0.07, eyeDepth * 0.12, { widthSegments: 12, heightSegments: 10 }),
+    ellipsoid(BODY.eyeRx * 0.06, BODY.eyeRy * 0.06, eyeDepth * 0.1, { widthSegments: 12, heightSegments: 10 }),
     "highlight",
   );
-  glintSmall.position.set(BODY.eyeRx * 0.33, -BODY.eyeRy * 0.23, eyeDepth * 0.89);
+  glintSmall.position.set(-BODY.eyeRx * 0.26, -BODY.eyeRy * 0.2, eyeDepth - BODY.pupilZ + 0.004);
   pupil.add(glintSmall);
 
   // 闭眼和开心眼弧线（默认隐藏，运行时切换）。
@@ -764,20 +600,9 @@ for (const side of [-1, 1]) {
   slot.add(closedEye);
   closedEye.visible = false;
 
-  // 上半眼睑：淡黄色的小穹顶遮住眼球上缘，让眼睛更接近原视频里松弛、半睁的样子。
-  const upperLid = makeMesh(
-    `UpperLid${suffix}`,
-    (() => {
-      const geometry = new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, 0.8);
-      geometry.scale(BODY.eyeRx * 1.02, BODY.eyeRy * 1.04, BODY.eyeRz * 1.05);
-      return geometry;
-    })(),
-    "body",
-  );
-  slot.add(upperLid);
 }
 
-// 头顶橘子：扁球 + 一根短短的小梗（参考视频里没有明显大叶子）。
+// 头顶橘子：扁球 + 小绿芽。
 {
   const hat = makeGroup("Hat", [0, LAYOUT.hatLocalY, 0]);
   head.add(hat);
@@ -790,20 +615,28 @@ for (const side of [-1, 1]) {
   hat.add(orange);
   const stemTop = BODY.orangeRy * 0.48 + BODY.orangeRy;
   const stem = makeMesh(
-    "Stem",
+    "LeafStem",
     tube(
       [
-        [0.0, stemTop - 0.015, 0.005],
-        [0.006, stemTop + 0.045, 0.0],
-        [0.035, stemTop + 0.055, 0.008],
+        [0.0, stemTop - 0.012, 0.005],
+        [0.006, stemTop + 0.018, 0.0],
+        [0.018, stemTop + 0.035, 0.006],
       ],
-      0.011,
+      0.007,
       14,
       6,
     ),
     "stem",
   );
   hat.add(stem);
+  const leaf = makeMesh(
+    "Leaf",
+    ellipsoid(0.035, 0.055, 0.012, { widthSegments: 18, heightSegments: 12 }),
+    "leaf",
+  );
+  leaf.position.set(0.026, stemTop + 0.04, 0.004);
+  leaf.rotation.z = -0.55;
+  hat.add(leaf);
 }
 
 // 手臂：自然垂在身体两侧，末端圆润。
@@ -817,6 +650,21 @@ for (const side of [-1, 1]) {
     "body",
   );
   arm.add(armMesh);
+  const thumb = makeMesh(
+    `Thumb${suffix}`,
+    ellipsoid(BODY.armRadius * 0.32, BODY.armLength * 0.13, BODY.armRadius * 0.26, {
+      widthSegments: 16,
+      heightSegments: 12,
+    }),
+    "body",
+  );
+  thumb.position.set(
+    -side * BODY.armRadius * 0.55,
+    -BODY.armLength * 0.82,
+    BODY.armRadius * 0.55,
+  );
+  thumb.rotation.z = side * 0.35;
+  arm.add(thumb);
   root.add(arm);
 }
 

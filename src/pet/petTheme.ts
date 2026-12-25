@@ -5,8 +5,8 @@
  * - proportions 同时被 scripts/model/build-model.mjs 读取；调整比例后需要重新运行
  *   `npm run build:model` 生成新的 GLB。
  *
- * 目标风格：按参考视频重做的暖色毛绒/软胶质感——暖黄身体、长在脸上的大块橙色嘴筒、
- * 淡紫眼白与黑色大瞳孔、焦糖色短裤、鼠尾草绿斜挎带和挂着脸颊的小水豚包。
+ * 目标风格：抖音“合养精灵 / 小火人”里的基础造型——圆头、大块橙色嘴筒、小圆眼、
+ * 黄白身体、橙色短裤和头顶带绿芽的小橘子。
  */
 export interface LuluTheme {
   colors: {
@@ -14,6 +14,7 @@ export interface LuluTheme {
     belly: string;
     muzzleLight: string;
     muzzle: string;
+    muzzleDeep: string;
     shorts: string;
     orange: string;
     leaf: string;
@@ -31,11 +32,6 @@ export interface LuluTheme {
     earInner: string;
     highlight: string;
     shadow: string;
-    strap: string;
-    pouch: string;
-    pouchGreen: string;
-    pouchNose: string;
-    pouchCheek: string;
   };
   material: {
     roughness: number;
@@ -79,6 +75,8 @@ export interface LuluTheme {
      * 如果确实需要电影感高光，可以改为 "aces"。
      */
     toneMapping: "neutral" | "aces";
+    /** 画布最终输出的饱和度；Neutral 色调映射会压淡高光色，这里补回参考图的鲜亮黄橙。 */
+    saturation: number;
     hemisphereSky: string;
     hemisphereGround: string;
     hemisphereIntensity: number;
@@ -105,60 +103,56 @@ export interface LuluTheme {
 
 export const luluTheme: LuluTheme = {
   colors: {
-    body: "#F3B960",
-    belly: "#F8D18A",
-    muzzleLight: "#FFA63A",
-    muzzle: "#F68012",
-    shorts: "#BB7443",
-    orange: "#EA932E",
-    leaf: "#7D9E57",
-    stem: "#6D7839",
-    eyeWhite: "#BEB7E0",
-    iris: "#201C3A",
-    irisLight: "#463F69",
-    pupil: "#07060B",
-    mouth: "#4F2817",
-    mouthInside: "#2B1118",
-    teeth: "#FFF8E8",
+    body: "#FFD400",
+    belly: "#FFDC3A",
+    muzzleLight: "#FFA22C",
+    muzzle: "#E47928",
+    muzzleDeep: "#DD6C22",
+    shorts: "#C68B5E",
+    orange: "#EDA25E",
+    leaf: "#86C84E",
+    stem: "#72A83B",
+    eyeWhite: "#9BBCFF",
+    iris: "#5A71CE",
+    irisLight: "#6B7399",
+    pupil: "#141212",
+    mouth: "#C2681E",
+    mouthInside: "#5A2418",
+    teeth: "#FFF7E6",
     blush: "#F2AF60",
-    eyeRim: "#231D33",
+    eyeRim: "#647ABA",
     eyeLine: "#4A2717",
-    earInner: "#EEC05C",
+    earInner: "#E89A4C",
     highlight: "#FFFFFF",
     shadow: "#4A3220",
-    strap: "#A6B58C",
-    pouch: "#F0EBDF",
-    pouchGreen: "#9CB585",
-    pouchNose: "#E5879F",
-    pouchCheek: "#ECA999",
   },
   material: {
-    roughness: 0.68,
+    roughness: 0.6,
     metalness: 0,
     clearcoat: 0.03,
-    clearcoatRoughness: 0.8,
-    sheen: 0.12,
-    sheenColor: "#FFD4A0",
+    clearcoatRoughness: 0.7,
+    sheen: 0.035,
+    sheenColor: "#FFD8A8",
     // 眼睛比身体更清透；高光小球本来就是白色，不靠环境反射制造眼神光。
     eyeRoughness: 0.13,
     eyeClearcoat: 0.5,
     eyeClearcoatRoughness: 0.15,
   },
   proportions: {
-    headWidth: 1.24,
-    headHeight: 0.76,
-    headDepth: 0.97,
-    muzzleWidth: 1.18,
-    muzzleHeight: 0.54,
+    headWidth: 1.1,
+    headHeight: 0.86,
+    headDepth: 0.8,
+    muzzleWidth: 1.0,
+    muzzleHeight: 0.58,
     muzzleDepth: 0.46,
-    earSize: 0.2,
+    earSize: 0.14,
     bodyWidth: 1.02,
     bodyHeight: 0.9,
     bodyDepth: 0.95,
-    shortsHeight: 0.4,
-    shortsWidth: 1.04,
-    legHeight: 0.27,
-    orangeRadius: 0.2,
+    shortsHeight: 0.51,
+    shortsWidth: 1.01,
+    legHeight: 0.24,
+    orangeRadius: 0.18,
   },
   anim: {
     breath: 0.04,
@@ -171,19 +165,20 @@ export const luluTheme: LuluTheme = {
   },
   light: {
     toneMapping: "neutral",
-    hemisphereSky: "#FFF7EA",
-    hemisphereGround: "#D4B08C",
-    hemisphereIntensity: 1.35,
-    keyColor: "#FFF8F0",
-    keyIntensity: 2.5,
-    keyPosition: [-3, 5, 4],
-    fillColor: "#FFEAD8",
-    fillIntensity: 0.95,
-    fillPosition: [-3, 1.0, 6],
-    rimColor: "#FFECD6",
-    rimIntensity: 0.65,
+    hemisphereSky: "#FFE9A8",
+    hemisphereGround: "#E9AE61",
+    hemisphereIntensity: 2.05,
+    keyColor: "#FFD784",
+    keyIntensity: 3.3,
+    keyPosition: [-2.5, 5, 6],
+    fillColor: "#FFC987",
+    fillIntensity: 1.5,
+    fillPosition: [-2.5, 1.5, 7],
+    rimColor: "#FFC782",
+    rimIntensity: 0.8,
     rimPosition: [2, 4, -5],
-    exposure: 1.1,
+    exposure: 1.4,
+    saturation: 1.35,
   },
   shadow: {
     width: 2.2,
