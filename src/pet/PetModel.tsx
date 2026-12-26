@@ -209,6 +209,7 @@ function createPartMaterial(
         roughness: 0.82,
         clearcoat: 0.02,
         sheen: 0,
+        side: THREE.DoubleSide,
       });
     case "mouthInside":
       return new THREE.MeshPhysicalMaterial({

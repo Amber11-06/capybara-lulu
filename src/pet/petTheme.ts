@@ -116,7 +116,7 @@ export const luluTheme: LuluTheme = {
     iris: "#5A71CE",
     irisLight: "#6B7399",
     pupil: "#141212",
-    mouth: "#C2681E",
+    mouth: "#B85C1E",
     mouthInside: "#5A2418",
     teeth: "#FFF7E6",
     blush: "#F2AF60",

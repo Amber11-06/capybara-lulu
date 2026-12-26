@@ -85,14 +85,14 @@ const LAYOUT = {
   eyeLocalX: P.headWidth * 0.31,
   eyeLocalY: 0.95,
   eyeLocalZ: 0.553,
-  earLocalX: 0.68,
-  earLocalY: 1.15,
+  earLocalX: 0.62,
+  earLocalY: 1.13,
   earLocalZ: -0.02,
   hatLocalY: 1.396,
-  armX: 0.875,
+  armX: 0.845,
   armY: 1.32,
   armZ: 0.02,
-  armRestAngle: 0.1,
+  armRestAngle: 0.035,
 };
 
 const TORSO_PROFILE = [
@@ -289,8 +289,10 @@ function legGeometry() {
       [r * 0.7, 0.0],
       [r, 0.035],
       [r * 1.02, h * 0.32],
-      [r * 0.95, h * 0.66],
-      [r * 0.72, h * 0.92],
+      [r * 0.99, h * 0.6],
+      [r * 0.94, h * 0.8],
+      [r * 0.8, h * 0.93],
+      [r * 0.55, h * 0.985],
       [0.0, h],
     ],
     26,
@@ -361,14 +363,15 @@ function shortsGeometry() {
 
 function cuffGeometry() {
   const profile = [
-    [0.0, -1.0],
-    [0.55, -1.0],
-    [0.85, -0.97],
-    [0.98, -0.88],
-    [1.0, -0.6],
-    [1.0, 0.35],
-    [0.95, 0.75],
-    [0.7, 0.96],
+    [0.6, -1.0],
+    [0.8, -0.985],
+    [0.93, -0.93],
+    [1.0, -0.8],
+    [1.0, -0.15],
+    [0.97, 0.25],
+    [0.9, 0.55],
+    [0.74, 0.82],
+    [0.45, 0.96],
     [0.0, 1.0],
   ];
   const geometry = smoothLathe(
@@ -440,36 +443,60 @@ const headShape = makeMesh(
 headShape.position.set(0, LAYOUT.headLocalY, LAYOUT.headLocalZ);
 head.add(headShape);
 
-// 贴近嘴筒下半部的细小弧线；开心/提醒时再切换为张嘴。
-const mouthCenterY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.45;
+// 贴近嘴筒但位置略靠上；嘴线做成贴在鼻吻表面的薄片，而不是一根向前凸出的圆管。
+const mouthCenterY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.28;
 {
   const half = BODY.muzzleRx * 0.2;
-  const xs = [-half, -half * 0.52, 0, half * 0.52, half];
-  const ys = [
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.38,
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.43,
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.46,
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.43,
-    LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.38,
-  ];
-  const smile = tube(
-    xs.map((x, index) => [x, ys[index], faceSurfaceZ(x, ys[index]) + 0.008]),
-    0.0065,
-    28,
-    6,
-  );
+  const centerY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.28;
+  const edgeY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.21;
+  const halfThickness = BODY.muzzleRy * 0.011;
+  const samples = 24;
+  const positions = [];
+  const indices = [];
+  for (let index = 0; index <= samples; index++) {
+    const t = -1 + (2 * index) / samples;
+    const x = t * half;
+    const yCenter = centerY + (edgeY - centerY) * t * t;
+    const thickness = halfThickness * (0.55 + 0.45 * (1 - t * t));
+    const yLow = yCenter - thickness;
+    const yHigh = yCenter + thickness;
+    positions.push(
+      x,
+      yLow,
+      faceSurfaceZ(x, yLow) + 0.002,
+      x,
+      yHigh,
+      faceSurfaceZ(x, yHigh) + 0.002,
+    );
+    if (index > 0) {
+      const previous = (index - 1) * 2;
+      const current = index * 2;
+      indices.push(
+        previous,
+        current,
+        previous + 1,
+        previous + 1,
+        current,
+        current + 1,
+      );
+    }
+  }
+  const smile = new THREE.BufferGeometry();
+  smile.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  smile.setIndex(indices);
+  smile.computeVertexNormals();
   const mouth = makeMesh("Mouth", smile, "mouth");
   head.add(mouth);
 }
 
 // 开心/提醒时的小张嘴：深色口腔 + 白色上排牙齿，默认隐藏。
 {
-  const mouthZ = faceSurfaceZ(0, mouthCenterY) + 0.016;
+  const mouthZ = faceSurfaceZ(0, mouthCenterY) + 0.006;
   const cavityRx = BODY.muzzleRx * 0.19;
   const cavityRy = BODY.muzzleRy * 0.25;
   const cavity = makeMesh(
     "OpenMouth",
-    ellipsoid(cavityRx, cavityRy, 0.035, { widthSegments: 28, heightSegments: 18 }),
+    ellipsoid(cavityRx, cavityRy, 0.022, { widthSegments: 28, heightSegments: 18 }),
     "mouthInside",
   );
   cavity.position.set(0, mouthCenterY, mouthZ);
@@ -478,17 +505,17 @@ const mouthCenterY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.45;
 
   const teeth = makeMesh(
     "Teeth",
-    ellipsoid(cavityRx * 0.58, cavityRy * 0.3, 0.022, { widthSegments: 20, heightSegments: 12 }),
+    ellipsoid(cavityRx * 0.58, cavityRy * 0.3, 0.014, { widthSegments: 20, heightSegments: 12 }),
     "teeth",
   );
-  teeth.position.set(0, mouthCenterY + cavityRy * 0.42, mouthZ + 0.022);
+  teeth.position.set(0, mouthCenterY + cavityRy * 0.42, mouthZ + 0.014);
   teeth.visible = false;
   const teethGap = makeMesh(
     "TeethGap",
-    ellipsoid(0.007, cavityRy * 0.26, 0.01, { widthSegments: 12, heightSegments: 10 }),
+    ellipsoid(0.007, cavityRy * 0.26, 0.006, { widthSegments: 12, heightSegments: 10 }),
     "mouthInside",
   );
-  teethGap.position.set(0, 0.004, 0.02);
+  teethGap.position.set(0, 0.004, 0.012);
   teeth.add(teethGap);
   head.add(teeth);
 }
@@ -497,7 +524,7 @@ const mouthCenterY = LAYOUT.muzzleLocalY - BODY.muzzleRy * 0.45;
 for (const side of [-1, 1]) {
   const suffix = side < 0 ? "L" : "R";
   const ear = makeGroup(`Ear${suffix}`, [side * LAYOUT.earLocalX, LAYOUT.earLocalY, LAYOUT.earLocalZ]);
-  ear.rotation.z = side * -0.6;
+  ear.rotation.z = side * -0.48;
   const outer = makeMesh(`EarOuter${suffix}`, earGeometry(), "body");
   ear.add(outer);
   const inner = makeMesh(
