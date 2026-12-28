@@ -9,8 +9,15 @@ export type PetMood =
   | "celebrate"
   | "petted"
   | "dragged";
-export type BoardView = "board" | "focus" | "report" | "import";
-export type BubbleKind = "remind" | "done" | "overdue" | "report" | "info";
+export type BoardView = "board" | "focus" | "report" | "import" | "chat";
+export type BubbleKind = "remind" | "done" | "overdue" | "report" | "info" | "quip";
+
+export type PetQuipKind = "petted" | "remind" | "celebrate";
+
+export interface LlmMessage {
+  role: string;
+  content: string;
+}
 export type BubbleActionType = "start" | "open-task" | "open-report" | "dismiss";
 
 export interface ApiResponse<T> {
@@ -215,6 +222,7 @@ export interface Settings {
   llmBaseUrl: string;
   llmModel: string;
   llmApiKey: string;
+  llmPetQuips: boolean;
   preRemindMinutes: number;
   endRemindMinutes: number;
   strongDelayMinutes: number;

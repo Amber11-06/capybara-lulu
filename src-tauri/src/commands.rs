@@ -4,6 +4,7 @@ use crate::demo;
 use crate::importing;
 use crate::menu;
 use crate::models::*;
+use crate::pet_ai;
 use crate::reporting;
 use crate::state::AppState;
 use crate::timer_ops;
@@ -595,6 +596,31 @@ pub fn pet_context_menu(state: State<'_, Arc<AppState>>) -> ApiResponse<bool> {
     match menu::show_pet_context_menu(&state) {
         Ok(_) => ApiResponse::ok(true),
         Err(error) => ApiResponse::err(error.to_string(), None),
+    }
+}
+
+#[tauri::command]
+pub async fn pet_chat(
+    state: State<'_, Arc<AppState>>,
+    messages: Vec<LlmMessage>,
+) -> Result<ApiResponse<String>, String> {
+    let state = state.inner().clone();
+    match pet_ai::chat(&state, messages).await {
+        Ok(reply) => Ok(ApiResponse::ok(reply)),
+        Err(error) => Ok(ApiResponse::err(error.to_string(), None)),
+    }
+}
+
+#[tauri::command]
+pub async fn pet_quip(
+    state: State<'_, Arc<AppState>>,
+    kind: String,
+    title: Option<String>,
+) -> Result<ApiResponse<String>, String> {
+    let state = state.inner().clone();
+    match pet_ai::quip(&state, &kind, title.as_deref()).await {
+        Ok(line) => Ok(ApiResponse::ok(line)),
+        Err(error) => Ok(ApiResponse::err(error.to_string(), None)),
     }
 }
 

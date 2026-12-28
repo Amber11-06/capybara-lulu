@@ -846,7 +846,7 @@ export function BoardPage() {
                 </div>
               </div>
               <div className="mt-3 text-[9.5px] font-semibold text-faint">
-                  除你主动配置的 LLM 解析外，数据只保存在本机 SQLite，不会上传到云端。
+                  除你主动配置的 LLM（文档解析、噜噜聊天与自动短句）外，数据只保存在本机 SQLite，不会上传到云端。
               </div>
             </div>
           </div>

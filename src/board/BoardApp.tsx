@@ -3,6 +3,7 @@ import {
   Columns3,
   FileUp,
   LineChart,
+  MessageCircle,
   Minus,
   Pause,
   Play,
@@ -21,6 +22,7 @@ import { SettingsModal } from "./SettingsModal";
 import { BoardPage } from "./BoardPage";
 import { FocusPage } from "./FocusPage";
 import { ImportPage } from "./ImportPage";
+import { ChatPage } from "./ChatPage";
 
 const ReportPage = lazy(() =>
   import("./ReportPage").then((module) => ({ default: module.ReportPage })),
@@ -31,6 +33,7 @@ const TABS: { view: BoardView; label: string; icon: typeof Columns3 }[] = [
   { view: "focus", label: "专注", icon: Timer },
   { view: "report", label: "日报", icon: LineChart },
   { view: "import", label: "导入", icon: FileUp },
+  { view: "chat", label: "聊天", icon: MessageCircle },
 ];
 
 function TimerPill() {
@@ -90,7 +93,7 @@ function TimerPill() {
             running ? "bg-brand soft-pulse" : "bg-faint",
           )}
         />
-        <span className="hide-narrow max-w-[90px] truncate text-[11px] font-bold text-ink">
+        <span className="timer-card-title hide-narrow max-w-[90px] truncate text-[11px] font-bold text-ink">
           {active.cardTitle}
         </span>
         <span className={cn("font-numeric text-[11.5px] font-extrabold", running ? "text-brand-dark" : "text-muted")}>
@@ -222,7 +225,7 @@ export function BoardApp() {
                 type="button"
                 title={tab.label}
                 className={cn(
-                  "flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-extrabold transition-all",
+                  "flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-extrabold transition-all",
                   active
                     ? "bg-paper text-ink shadow-[0_2px_8px_rgba(92,61,32,0.1)]"
                     : "text-muted hover:bg-paper/60 hover:text-ink",
@@ -285,6 +288,7 @@ export function BoardApp() {
           </Suspense>
         )}
         {view === "import" && <ImportPage />}
+        {view === "chat" && <ChatPage />}
       </main>
 
       <SettingsModal open={settingsOpen} onClose={closeSettings} />

@@ -40,6 +40,7 @@ fn seed_defaults(conn: &Connection) -> Result<()> {
         ("llm.base_url", defaults.llm_base_url),
         ("llm.model", defaults.llm_model),
         ("llm.api_key", defaults.llm_api_key),
+        ("llm.pet_quips", if defaults.llm_pet_quips { "true" } else { "false" }.to_string()),
         ("remind.pre_minutes", defaults.pre_remind_minutes.to_string()),
         ("remind.end_minutes", defaults.end_remind_minutes.to_string()),
         ("remind.strong_delay_minutes", defaults.strong_delay_minutes.to_string()),
@@ -87,6 +88,7 @@ pub fn load_settings(conn: &Connection) -> Settings {
         llm_base_url: text("llm.base_url", &defaults.llm_base_url),
         llm_model: text("llm.model", &defaults.llm_model),
         llm_api_key: text("llm.api_key", &defaults.llm_api_key),
+        llm_pet_quips: text("llm.pet_quips", "true") == "true",
         pre_remind_minutes: number("remind.pre_minutes", defaults.pre_remind_minutes).clamp(0, 240),
         end_remind_minutes: number("remind.end_minutes", defaults.end_remind_minutes).clamp(0, 120),
         strong_delay_minutes: number("remind.strong_delay_minutes", defaults.strong_delay_minutes).clamp(1, 180),
@@ -109,6 +111,7 @@ pub fn save_settings(conn: &Connection, settings: &Settings) -> Result<()> {
         ("llm.base_url", settings.llm_base_url.clone()),
         ("llm.model", settings.llm_model.clone()),
         ("llm.api_key", settings.llm_api_key.clone()),
+        ("llm.pet_quips", if settings.llm_pet_quips { "true" } else { "false" }.to_string()),
         ("remind.pre_minutes", settings.pre_remind_minutes.to_string()),
         ("remind.end_minutes", settings.end_remind_minutes.to_string()),
         ("remind.strong_delay_minutes", settings.strong_delay_minutes.to_string()),
@@ -132,6 +135,9 @@ pub fn apply_settings_patch(mut settings: Settings, patch: SettingsPatch) -> Res
     }
     if let Some(value) = patch.llm_api_key {
         settings.llm_api_key = value.trim().to_string();
+    }
+    if let Some(value) = patch.llm_pet_quips {
+        settings.llm_pet_quips = value;
     }
     if let Some(value) = patch.pre_remind_minutes {
         settings.pre_remind_minutes = value.clamp(0, 240);

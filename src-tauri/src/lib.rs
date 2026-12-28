@@ -8,6 +8,7 @@ mod local_parser;
 mod menu;
 mod models;
 mod parsers;
+mod pet_ai;
 mod platform;
 mod recurrence;
 mod reporting;
@@ -167,6 +168,8 @@ pub fn run() {
             commands::pet_open_board,
             commands::consume_pending_focus,
             commands::pet_context_menu,
+            commands::pet_chat,
+            commands::pet_quip,
             commands::pet_bubble_ack,
             commands::pet_bubble_action,
             commands::reminder_ready,

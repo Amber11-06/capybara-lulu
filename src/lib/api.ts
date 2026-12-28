@@ -21,7 +21,9 @@ import type {
   ImportConfirmResult,
   ImportResult,
   KanbanCard,
+  LlmMessage,
   OpenBoardRequest,
+  PetQuipKind,
   PetReady,
   ReminderPayload,
   ReportListItem,
@@ -126,6 +128,9 @@ export const api = {
       cardId: input.cardId ?? null,
       instanceId: input.instanceId ?? null,
     }),
+  petChat: (messages: LlmMessage[]) => call<string>("pet_chat", { messages }),
+  petQuip: (kind: PetQuipKind, title?: string | null) =>
+    call<string>("pet_quip", { kind, title: title ?? null }),
 
   // ---------- reminder window ----------
   reminderReady: () => call<ReminderPayload | null>("reminder_ready"),

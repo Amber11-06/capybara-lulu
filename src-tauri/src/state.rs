@@ -211,7 +211,7 @@ impl AppState {
             }
         }
         if let Some(view) = request.view.as_deref() {
-            if !["board", "focus", "report", "import"].contains(&view) {
+            if !["board", "focus", "report", "import", "chat"].contains(&view) {
                 request.view = None;
             }
         }

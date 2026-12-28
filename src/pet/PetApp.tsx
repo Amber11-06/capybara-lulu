@@ -21,6 +21,8 @@ import type {
   BubbleActionType,
   HitRegion,
   PetBubble,
+  PetQuipKind,
+  Settings,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { PetScene } from "./PetScene";
@@ -44,6 +46,23 @@ interface DragState {
 
 const appWindow = getCurrentWindow();
 
+function makeQuipBubble(content: string): PetBubble {
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  return {
+    id: `quip-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
+    kind: "quip",
+    time,
+    title: "噜噜说",
+    body: content,
+    action: null,
+    actionLabel: null,
+    cardId: null,
+    instanceId: null,
+    createdAt: now.toISOString(),
+  };
+}
+
 export function PetApp() {
   const [queue, setQueue] = useState<BubbleQueueState>(emptyBubbleQueue);
   const [frameMode, setFrameMode] = useState<FrameMode>("always");
@@ -54,6 +73,9 @@ export function PetApp() {
   const cursorInside = usePetStore((state) => state.cursorInside);
   const clickTimerRef = useRef<number | null>(null);
   const lastClickRef = useRef(0);
+  const settingsRef = useRef<Settings | null>(null);
+  const quipPendingRef = useRef(false);
+  const quipLastAtRef = useRef<Partial<Record<PetQuipKind, number>>>({});
   const dragRef = useRef<DragState>({
     pointerId: -1,
     down: false,
@@ -124,11 +146,47 @@ export function PetApp() {
         handleBubbleAction(bubble, "open-task");
       } else if (bubble.action === "open-report" || bubble.kind === "report") {
         handleBubbleAction(bubble, "open-report");
+      } else if (bubble.kind === "quip") {
+        dismissBubble(bubble.id);
+        void api.petOpenBoard({ view: "chat" }).catch(() => undefined);
       } else {
         dismissBubble(bubble.id);
       }
     },
     [dismissBubble, handleBubbleAction],
+  );
+
+  // LLM-generated short lines are best-effort: no config or network failure just
+  // means no extra bubble, never an error dialog on the desktop.
+  const requestQuip = useCallback(
+    async (kind: PetQuipKind, title?: string | null) => {
+      const settings = settingsRef.current;
+      if (!settings || !settings.llmPetQuips) return;
+      if (
+        !settings.llmBaseUrl.trim() ||
+        !settings.llmModel.trim() ||
+        !settings.llmApiKey.trim()
+      ) {
+        return;
+      }
+      if (quipPendingRef.current) return;
+      const now = performance.now();
+      const cooldown = kind === "petted" ? 20_000 : 6_000;
+      if (now - (quipLastAtRef.current[kind] ?? 0) < cooldown) return;
+      quipLastAtRef.current = { ...quipLastAtRef.current, [kind]: now };
+      quipPendingRef.current = true;
+      try {
+        const line = (await api.petQuip(kind, title ?? null)).trim();
+        if (!line) return;
+        setQueue((previous) => enqueueBubble(previous, makeQuipBubble(line)));
+        bumpActive(4000);
+      } catch {
+        // Keep the pet quiet if the LLM endpoint is unreachable.
+      } finally {
+        quipPendingRef.current = false;
+      }
+    },
+    [bumpActive],
   );
 
   // ---------------------------------------------------------------
@@ -193,13 +251,15 @@ export function PetApp() {
           if (disposed) return;
           usePetStore.getState().triggerTransient("remind", 2300);
           bumpActive(2300 + 2500);
+          void requestQuip("remind");
         }),
       );
       unlisteners.push(
-        await onEvent(EVENTS.petCelebrate, () => {
+        await onEvent<{ cardId?: number; title?: string }>(EVENTS.petCelebrate, (payload) => {
           if (disposed) return;
           usePetStore.getState().triggerTransient("celebrate", 2700);
           bumpActive(2700 + 2500);
+          void requestQuip("celebrate", payload?.title ?? null);
         }),
       );
       unlisteners.push(
@@ -222,7 +282,19 @@ export function PetApp() {
           usePetStore.getState().setMuted(payload.muted);
         }),
       );
+      unlisteners.push(
+        await onEvent<Settings>(EVENTS.settingsChanged, (settings) => {
+          if (disposed) return;
+          settingsRef.current = settings;
+        }),
+      );
 
+      try {
+        settingsRef.current = await api.settingsGet();
+      } catch {
+        // Keep auto quips disabled until a settings event arrives; pet startup
+        // must not depend on reading the LLM settings.
+      }
       try {
         const ready = await api.petReady();
         if (disposed) return;
@@ -247,7 +319,7 @@ export function PetApp() {
         }
       });
     };
-  }, [bumpActive]);
+  }, [bumpActive, requestQuip]);
 
   // ---------------------------------------------------------------
   // 点击、双击与拖动
@@ -289,8 +361,9 @@ export function PetApp() {
       clickTimerRef.current = null;
       usePetStore.getState().triggerTransient("petted", 1400);
       bumpActive(5000);
+      void requestQuip("petted");
     }, 280);
-  }, [bumpActive]);
+  }, [bumpActive, requestQuip]);
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {

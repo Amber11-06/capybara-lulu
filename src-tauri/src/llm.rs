@@ -1,4 +1,4 @@
-use crate::models::{DraftTask, Settings};
+use crate::models::{DraftTask, LlmMessage, Settings};
 use crate::parsers::normalize_draft;
 use anyhow::{anyhow, bail, Context, Result};
 use chrono::{NaiveDate, Utc};
@@ -57,6 +57,12 @@ fn endpoint_for(base_url: &str) -> String {
     }
 }
 
+pub fn is_configured(settings: &Settings) -> bool {
+    !settings.llm_api_key.trim().is_empty()
+        && !settings.llm_base_url.trim().is_empty()
+        && !settings.llm_model.trim().is_empty()
+}
+
 fn parse_llm_content(content: &str, fallback: NaiveDate) -> Result<Vec<DraftTask>> {
     let cleaned = content
         .trim()
@@ -95,10 +101,7 @@ pub async fn extract_tasks(
     raw_text: &str,
     now: chrono::DateTime<Utc>,
 ) -> Result<Vec<DraftTask>> {
-    if settings.llm_api_key.trim().is_empty()
-        || settings.llm_base_url.trim().is_empty()
-        || settings.llm_model.trim().is_empty()
-    {
+    if !is_configured(settings) {
         bail!("尚未配置 LLM（Base URL / Model / API Key 至少有一项为空）");
     }
     let endpoint = endpoint_for(&settings.llm_base_url);
@@ -167,6 +170,126 @@ pub async fn extract_tasks(
     finish_llm_response(&payload, fallback_today(now))
 }
 
+fn extract_chat_content(payload: &serde_json::Value) -> Option<String> {
+    let content = payload
+        .pointer("/choices/0/message/content")
+        .or_else(|| payload.pointer("/choices/0/text"))?;
+    match content {
+        serde_json::Value::String(text) => Some(text.clone()),
+        serde_json::Value::Array(parts) => {
+            let text = parts
+                .iter()
+                .filter_map(|part| {
+                    part.get("text")
+                        .and_then(|value| value.as_str())
+                        .or_else(|| part.get("content").and_then(|value| value.as_str()))
+                })
+                .collect::<Vec<_>>()
+                .join("");
+            if text.is_empty() {
+                None
+            } else {
+                Some(text)
+            }
+        }
+        serde_json::Value::Object(object) => {
+            object.get("text").and_then(|value| value.as_str()).map(ToOwned::to_owned)
+        }
+        _ => None,
+    }
+}
+
+/// 通用 OpenAI 兼容 Chat Completions 调用，供桌宠聊天与自动短句复用。
+pub async fn chat_completion(
+    settings: &Settings,
+    messages: &[LlmMessage],
+    temperature: f32,
+    max_tokens: Option<u32>,
+    timeout_secs: u64,
+) -> Result<String> {
+    if !is_configured(settings) {
+        bail!("尚未配置 LLM（Base URL / Model / API Key 至少有一项为空）");
+    }
+    if messages.is_empty() {
+        bail!("没有可发送的聊天消息");
+    }
+    let endpoint = endpoint_for(&settings.llm_base_url);
+    if !endpoint.starts_with("http://") && !endpoint.starts_with("https://") {
+        bail!("LLM Base URL 必须以 http:// 或 https:// 开头");
+    }
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(12))
+        .timeout(Duration::from_secs(timeout_secs.clamp(5, 120)))
+        .build()
+        .context("无法创建网络客户端")?;
+    let mut body = json!({
+        "model": settings.llm_model,
+        "temperature": temperature,
+        "messages": messages,
+    });
+    if let Some(max_tokens) = max_tokens {
+        body["max_tokens"] = json!(max_tokens.min(4096));
+    }
+
+    let send = |body: serde_json::Value| {
+        let client = client.clone();
+        let endpoint = endpoint.clone();
+        let api_key = settings.llm_api_key.clone();
+        async move {
+            client
+                .post(&endpoint)
+                .bearer_auth(api_key)
+                .header("Content-Type", "application/json")
+                .json(&body)
+                .send()
+                .await
+        }
+    };
+
+    let mut response = send(body.clone()).await.context("无法连接 LLM 服务")?;
+    let mut status = response.status();
+    if !status.is_success() && status.as_u16() == 400 {
+        let text = response.text().await.unwrap_or_default();
+        let lower = text.to_lowercase();
+        if body.get("max_tokens").is_some()
+            && (lower.contains("max_tokens")
+                || lower.contains("max_completion_tokens")
+                || lower.contains("unknown field"))
+        {
+            if let Some(object) = body.as_object_mut() {
+                object.remove("max_tokens");
+            }
+            response = send(body.clone()).await.context("重试 LLM 请求失败")?;
+            status = response.status();
+            if !status.is_success() {
+                let error_text = response.text().await.unwrap_or_default();
+                bail!(
+                    "LLM 请求失败（{status}）：{}",
+                    error_text.chars().take(300).collect::<String>()
+                );
+            }
+        } else {
+            bail!(
+                "LLM 请求失败（{status}）：{}",
+                text.chars().take(300).collect::<String>()
+            );
+        }
+    }
+    if !status.is_success() {
+        let error_text = response.text().await.unwrap_or_default();
+        bail!(
+            "LLM 请求失败（{status}）：{}",
+            error_text.chars().take(300).collect::<String>()
+        );
+    }
+    let payload: serde_json::Value = response.json().await.context("LLM 返回内容不是合法 JSON")?;
+    let text = extract_chat_content(&payload)
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| anyhow!("LLM 返回了空内容"))?;
+    Ok(text)
+}
+
 fn fallback_today(now: chrono::DateTime<Utc>) -> NaiveDate {
     now.with_timezone(&chrono::Local).date_naive()
 }
@@ -201,5 +324,25 @@ mod tests {
         assert_eq!(tasks.len(), 1);
         assert_eq!(tasks[0].date, "2026-12-23");
         assert_eq!(tasks[0].confidence, "low");
+    }
+
+    #[test]
+    fn extracts_chat_content_from_string_and_segments() {
+        let simple = json!({"choices":[{"message":{"content":"你好呀"}}]});
+        assert_eq!(extract_chat_content(&simple).as_deref(), Some("你好呀"));
+        let segments = json!({"choices":[{"message":{"content":[{"type":"text","text":"噜噜"},{"type":"text","text":"来了"}]}}]});
+        assert_eq!(extract_chat_content(&segments).as_deref(), Some("噜噜来了"));
+        assert_eq!(extract_chat_content(&json!({"choices":[]})), None);
+    }
+
+    #[test]
+    fn llm_configuration_requires_all_three_fields() {
+        let mut settings = Settings::default();
+        assert!(!is_configured(&settings));
+        settings.llm_base_url = "https://api.example.com/v1".into();
+        settings.llm_model = "demo".into();
+        assert!(!is_configured(&settings));
+        settings.llm_api_key = "sk-test".into();
+        assert!(is_configured(&settings));
     }
 }

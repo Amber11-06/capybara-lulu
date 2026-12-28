@@ -10,6 +10,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager, Runtime};
 
 pub const MENU_OPEN_BOARD: &str = "menu_open_board";
+pub const MENU_CHAT: &str = "menu_chat";
 pub const MENU_TOGGLE_TIMER: &str = "menu_toggle_timer";
 pub const MENU_TOGGLE_MUTE: &str = "menu_toggle_mute";
 pub const MENU_QUIT: &str = "menu_quit";
@@ -38,11 +39,12 @@ fn active_timer_label(state: &AppState) -> &'static str {
 
 pub fn build_tray_menu<R: Runtime>(app: &AppHandle<R>, muted: bool) -> Result<Menu<R>> {
     let open = MenuItem::with_id(app, MENU_OPEN_BOARD, "打开工作台", true, None::<&str>)?;
+    let chat = MenuItem::with_id(app, MENU_CHAT, "和噜噜聊聊", true, None::<&str>)?;
     let timer = MenuItem::with_id(app, MENU_TOGGLE_TIMER, "开始 / 暂停计时", true, None::<&str>)?;
     let mute = MenuItem::with_id(app, MENU_TOGGLE_MUTE, mute_label(muted), true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "退出水豚噜噜", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &timer, &mute, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &chat, &timer, &mute, &separator, &quit])?;
     Ok(menu)
 }
 
@@ -94,6 +96,7 @@ pub fn show_pet_context_menu(state: &AppState) -> Result<()> {
         .ok_or_else(|| anyhow!("主进程尚未准备好"))?;
     let muted = state.settings.read().map(|value| value.pet_muted).unwrap_or(false);
     let open = MenuItem::with_id(app, MENU_OPEN_BOARD, "打开工作台", true, None::<&str>)?;
+    let chat = MenuItem::with_id(app, MENU_CHAT, "和噜噜聊聊", true, None::<&str>)?;
     let timer = MenuItem::with_id(
         app,
         MENU_TOGGLE_TIMER,
@@ -104,7 +107,7 @@ pub fn show_pet_context_menu(state: &AppState) -> Result<()> {
     let mute = MenuItem::with_id(app, MENU_TOGGLE_MUTE, mute_label(muted), true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "退出水豚噜噜", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &timer, &mute, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &chat, &timer, &mute, &separator, &quit])?;
     let window = app
         .get_webview_window("pet")
         .ok_or_else(|| anyhow!("桌宠窗口不存在"))?;
@@ -117,6 +120,13 @@ pub fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     match id {
         MENU_OPEN_BOARD => {
             state.open_board(OpenBoardRequest::default());
+        }
+        MENU_CHAT => {
+            state.open_board(OpenBoardRequest {
+                task_id: None,
+                view: Some("chat".into()),
+                date: None,
+            });
         }
         MENU_TOGGLE_TIMER => {
             toggle_timer(&state);

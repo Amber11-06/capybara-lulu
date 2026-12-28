@@ -5,6 +5,7 @@ import {
   Bell,
   CheckCircle2,
   Info,
+  Sparkles,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,8 @@ function BubbleIcon({ kind }: { kind: PetBubble["kind"] }) {
       return <BarChart3 {...common} className="text-[#c08d2e]" />;
     case "info":
       return <Info {...common} className="text-lilac" />;
+    case "quip":
+      return <Sparkles {...common} className="text-brand" />;
     default:
       return <Bell {...common} className="text-brand" />;
   }
@@ -38,6 +41,8 @@ function iconTone(kind: PetBubble["kind"]): string {
       return "bg-sun-soft";
     case "info":
       return "bg-lilac-soft";
+    case "quip":
+      return "bg-brand-soft";
     default:
       return "bg-brand-soft";
   }
@@ -98,7 +103,14 @@ function BubbleCard({
             {bubble.title}
           </span>
         </div>
-        <div className="truncate text-[10.5px] leading-[15px] text-muted">{bubble.body}</div>
+        <div
+          className={cn(
+            "text-[10.5px] leading-[15px] text-muted",
+            bubble.kind === "quip" ? "bubble-quip-body" : "truncate",
+          )}
+        >
+          {bubble.body}
+        </div>
       </div>
       {bubble.action && bubble.actionLabel && (
         <button

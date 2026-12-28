@@ -116,6 +116,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
   const [baseUrl, setBaseUrl] = useState("");
   const [model, setModel] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [autoQuips, setAutoQuips] = useState(true);
   const [showKey, setShowKey] = useState(false);
   const [busy, setBusy] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -136,6 +137,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
       setBaseUrl(settings.llmBaseUrl);
       setModel(settings.llmModel);
       setApiKey(settings.llmApiKey);
+      setAutoQuips(settings.llmPetQuips);
     }
     setShowKey(false);
     setError(null);
@@ -179,6 +181,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
       llmBaseUrl: baseUrl.trim(),
       llmModel: model.trim(),
       llmApiKey: apiKey.trim(),
+      llmPetQuips: autoQuips,
     };
     try {
       const next = await api.settingsUpdate(patch);
@@ -334,8 +337,8 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
           </Section>
 
           <Section
-            title="LLM 解析（可选）"
-            description="配置后，导入文档会优先交给 LLM 做结构化；不配置或调用失败时自动回退到本地规则，不会阻塞导入。"
+            title="LLM 对话与解析（可选）"
+            description="配置后：导入文档可优先交给 LLM 做结构化；可以在「聊天」页和噜噜说话；噜噜也会在指定时刻自动生成短句。不配置时导入仍使用本地规则，聊天和自动短句会提示先配置。"
           >
             <div className="mb-3 flex flex-wrap items-center gap-1.5">
               <button
@@ -401,9 +404,18 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
                 </button>
               </div>
               <span className="mt-1 block text-[9.5px] leading-relaxed text-faint">
-                仅保存在本机 SQLite 的设置表里，不会写进日志、代码仓库或上传。换电脑时请重新填写。
+                仅保存在本机 SQLite 的设置表里，不会写进日志或代码仓库。导入、聊天和自动短句会使用此 Key 调用你配置的接口；聊天消息与任务摘要会发送到该接口，请勿输入敏感信息。换电脑时请重新填写。
               </span>
             </label>
+            <div className="mt-3 flex items-center justify-between rounded-2xl border border-line bg-[#fbf7f1] px-3 py-2.5">
+              <div>
+                <div className="text-[11.5px] font-extrabold text-ink">让噜噜自动说短句</div>
+                <div className="mt-0.5 text-[10px] leading-relaxed text-muted">
+                  在摸摸噜噜、日程提醒、完成专注时，用 LLM 生成一句短台词显示在气泡里；关闭后不影响聊天和导入。
+                </div>
+              </div>
+              <Switch checked={autoQuips} onChange={setAutoQuips} />
+            </div>
           </Section>
 
           <Section title="工作台" description="卡片编号会自动递增；修改前缀只影响之后新建的任务。">
@@ -463,7 +475,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
               </span>
             </div>
             <div className="mt-3 flex items-center justify-between text-[9px] font-semibold text-faint">
-            <span>水豚噜噜 v{info?.version ?? "1.3.1"} · Local-first</span>
+            <span>水豚噜噜 v{info?.version ?? "1.4.0"} · Local-first</span>
               <span>MIT License · Amber11-06</span>
             </div>
           </Section>

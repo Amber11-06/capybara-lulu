@@ -35,6 +35,7 @@ pub struct Settings {
     pub llm_base_url: String,
     pub llm_model: String,
     pub llm_api_key: String,
+    pub llm_pet_quips: bool,
     pub pre_remind_minutes: i64,
     pub end_remind_minutes: i64,
     pub strong_delay_minutes: i64,
@@ -50,6 +51,7 @@ impl Default for Settings {
             llm_base_url: String::new(),
             llm_model: String::new(),
             llm_api_key: String::new(),
+            llm_pet_quips: true,
             pre_remind_minutes: 5,
             end_remind_minutes: 2,
             strong_delay_minutes: 5,
@@ -67,6 +69,7 @@ pub struct SettingsPatch {
     pub llm_base_url: Option<String>,
     pub llm_model: Option<String>,
     pub llm_api_key: Option<String>,
+    pub llm_pet_quips: Option<bool>,
     pub pre_remind_minutes: Option<i64>,
     pub end_remind_minutes: Option<i64>,
     pub strong_delay_minutes: Option<i64>,
@@ -74,6 +77,13 @@ pub struct SettingsPatch {
     pub card_prefix: Option<String>,
     pub pet_muted: Option<bool>,
     pub report_time: Option<String>,
+}
+
+/// OpenAI 兼容 Chat Completions 接口里通用的消息结构。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LlmMessage {
+    pub role: String,
+    pub content: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
