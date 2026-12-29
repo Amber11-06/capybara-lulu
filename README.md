@@ -111,7 +111,6 @@
 
 ### 常用入口
 
-- **数据位置**：`%APPDATA%\com.amber1106.capybaraluu\capybara-lulu.db`（SQLite）。设置窗口会显示实际路径。
 - **托盘**：显示工作台 / 和噜噜聊聊 / 开始-暂停计时 / 静音 / 退出。关闭工作台只是隐藏，退出请用托盘或桌宠右键菜单。
 - **示例文件**：[`examples/plan.md`](examples/plan.md)、[`examples/study-plan.xlsx`](examples/study-plan.xlsx)、[`examples/review-plan.docx`](examples/review-plan.docx)、[`examples/weekly-plan.ics`](examples/weekly-plan.ics)。
 
